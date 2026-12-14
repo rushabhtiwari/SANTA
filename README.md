@@ -1,0 +1,79 @@
+# Santa Slot 🎅🎰
+
+A slot-machine Secret Santa for the office. Everyone opens one shared link, finds their name, sets a 4-digit PIN, presses **Start** and **Stop**, and the reels land on their giftee. The host sees every match on the Host desk and downloads them as an Excel sheet. Gift budget: ₹500.
+
+Add participants in the Host desk under **People**. To preload a fresh database, set `SANTA_NAMES` to a comma-separated or newline-separated list before first use. Anyone who can open the player site can see the names.
+
+## Put it on Vercel (about 10 minutes)
+
+1. **Use this repository or a fork.** Keep the team list, admin key and game data out of Git.
+2. **Import it in Vercel.** In [vercel.com](https://vercel.com), choose **Add New → Project**, then pick the repository. Leave **Framework Preset** on **Other**, leave the build settings empty, and click **Deploy**.
+3. **Add the database.** In the project, open the **Storage** tab, add **Upstash for Redis** (the free plan is plenty) and connect it to this project. Vercel adds the database settings by itself.
+4. **Set the admin password.** Go to **Settings → Environment Variables** and add `ADMIN_KEY` with a password only you know.
+5. **Redeploy.** Open **Deployments**, click **⋯** on the latest one, then **Redeploy**, so it picks up steps 3 and 4.
+6. **Open `https://<your-project>.vercel.app/admin`**, enter your `ADMIN_KEY`, add your team if needed, and click **Copy group message**. Paste that in your team group.
+
+If the site shows "No database connected", step 3 or 5 hasn't happened yet.
+
+## Running the game
+
+1. Everyone opens the link, finds their name, and creates a 4-digit PIN. The PIN stops anyone else from spinning as them.
+2. They go straight to the slot machine, press **Start**, then **Stop**, and see their giftee. The result is final: refreshing or logging in again always shows the same giftee.
+3. Each match appears on the Host desk right away. Watch the **joined** and **spun** counters.
+4. When everyone has spun, the Host desk says **All matched** and **Download Excel** gives you the final sheet: **Matches** (each Secret Santa and who they gift to) and **Status** (who joined and who has spun).
+
+The draw is open from the start. If you'd rather everyone spins together at a set time, click **Pause the draw** first; people who join see a waiting room and move to the machine automatically when you click **Open the draw**.
+
+**Someone forgot their PIN, or someone else picked their name first?** Click **Reset PIN** next to their name. They set a new one; their match stays.
+
+## How the draw stays fair
+
+- You never get yourself.
+- Once someone is picked, they're out of the hat: nobody can be anyone else's giftee too.
+- Once you've spun, you're out of the spinning: no second spins, no re-rolls.
+- Picks don't have to be pairs. If A gets B, B can still get C.
+- The pick is made on the server with `crypto.randomInt`, a cryptographically secure random number generator, at the moment you press Stop. It doesn't depend on when you press it, and nobody can choose their giftee from their browser. After Stop, the reels also wait and coast for a random time before landing.
+- Draws are locked one at a time in the database, so even if all 32 people press Stop in the same second, two people can never get the same giftee.
+- One safeguard: when only two people are left to spin and the other one is still in the hat, they get each other's name, so the last person is never stuck with only their own name.
+
+These rules were tested by simulating 120 full games of 32 people all pressing Stop at once, plus 42,000 smaller games: no duplicates, no self-matches, no jams.
+
+## Christmas extras
+
+- **Sleigh Ride** opens from the gamepad or by tapping Santa's sleigh. Steer with the arrow keys, A and D, or tap one of three lanes. Fly through golden rings to deliver presents in 30 seconds. The best score stays in that browser. The game never calls the draw API.
+- The 3D village loads on demand, with a Canvas fallback when WebGL is unavailable. The artwork, fonts and Three.js are local. No build step is needed.
+- After the draw, **Gift ideas** cycles through suggestions. **Make gift tag** creates a 1400 × 880 PNG with the recipient’s name and a note. Notes stay in the browser and clear when the tag editor closes.
+- Use the sound button to mute effects. The site respects the system's reduced motion preference for decorative motion and its built-in GIFs.
+- [Artwork and prompts](ARTWORK.md) describes the assets and licenses.
+
+## Memes and videos
+
+The waiting room and reveal mix local animated stickers with office jokes and Hinglish captions. The reels and PIN form have their own messages.
+
+To add real GIFs or video memes, paste links in **Meme drop** on the Host desk: Giphy, Tenor, YouTube or Shorts links, or direct `.gif` / `.mp4` links. Put `wait:` in front of a link to show it only in the waiting room, or `reveal:` to show it only next to the result.
+
+## Try it on your laptop first
+
+You need [Node.js 18 or newer](https://nodejs.org). Nothing to install.
+
+```powershell
+node server.js
+```
+
+Open `http://localhost:3000` (players) and `http://localhost:3000/admin` (Host desk). The admin key is printed in the terminal. Local games are saved in `data/state.json`, separate from the Vercel database.
+
+## Starting over
+
+On the Host desk: **Clear all matches** keeps everyone's names and PINs so people can spin again. **Delete everyone** wipes the whole game.
+
+## Files
+
+- `api/santa.js`: the Vercel function (all API calls go to `/api/santa?r=…`)
+- `lib/core.js`: game rules, PIN login, Excel export
+- `lib/draw.js`: the draw
+- `lib/store-redis.js`: Upstash Redis storage, used on Vercel
+- `lib/store-file.js`: file storage, used on your laptop
+- `lib/xlsx.js`: writes the Excel file
+- `lib/names.js` (optional, ignored by Git): a local Node module exporting an array of names for the first run of the local server when `SANTA_NAMES` is unset
+- `public/`: the website (player screens, slot machine, Host desk, memes, sounds)
+- `server.js`: the local server

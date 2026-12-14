@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#bc001e" />
+    <title>Host desk · Santa Slot</title>
+    <link rel="icon" href="/art/santa.webp" />
+    <link rel="preload" href="/art/lilita.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="scenery" aria-hidden="true">
+      <div class="village"></div>
+      <canvas id="snow"></canvas>
+      <div class="crystals"></div>
+    </div>
+    <header class="topbar">
+      <a class="wordmark" href="/"><img src="/art/santa.webp" alt="" />Santa Slot</a>
+
+      <nav class="top-actions">
+        <a class="host" href="/"
+          ><svg class="icon back" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H4l6-6m-6 6 6 6" /></svg
+          >Back to play</a
+        ><button id="a-logout" hidden>Lock desk</button>
+      </nav>
+    </header>
+    <main class="admin">
+      <section id="a-login" class="panel login ticket" hidden>
+        <h1 class="title">Host desk</h1>
+        <form id="a-login-form">
+          <label class="field"
+            ><span>Admin key</span><input id="a-key" type="password" autocomplete="current-password" required
+          /></label>
+          <button class="btn btn-red" type="submit">Open the desk</button>
+          <p class="field-error on-dark" id="a-login-error" role="alert"></p>
+        </form>
+        <p class="hint">The key is printed in the terminal when the server starts.</p>
+      </section>
+
+      <div id="a-dash" hidden>
+        <div class="a-head">
+          <h1 class="title">Host desk</h1>
+          <div class="a-stats" id="a-stats"></div>
+        </div>
+
+        <nav class="desk-nav" id="desk-nav" aria-label="Host desk sections">
+          <a href="#a-draw">The draw</a>
+          <a href="#a-people-panel">People</a>
+          <a href="#a-matches-panel">Matches</a>
+          <a href="#a-memes-panel">Meme drop</a>
+          <a href="#a-danger">Start over</a>
+        </nav>
+
+        <section class="panel" id="a-draw">
+          <h2>The draw</h2>
+          <p id="a-phase-text"></p>
+          <div class="row">
+            <button id="a-phase-btn" class="btn btn-red" type="button"></button>
+            <span class="hint" id="a-phase-hint"></span>
+          </div>
+        </section>
+
+        <section class="panel" id="a-people-panel">
+          <h2>People</h2>
+          <p>
+            People open the link, find their name and set a 4-digit PIN. If someone forgets their PIN, or
+            someone else grabbed their name, click <b>Reset PIN</b>.
+          </p>
+          <form id="a-add-form" class="a-add">
+            <label class="field"
+              ><span>Add names, one per line</span>
+              <textarea id="a-names" placeholder="Riya Sharma&#10;Arjun Mehta&#10;Priya Nair"></textarea>
+            </label>
+            <div class="row">
+              <button class="btn btn-gold" type="submit">Add people</button>
+              <button class="btn btn-ghost" type="button" id="a-copy-all">Copy group message</button>
+            </div>
+            <p class="field-error on-dark" id="a-add-error" role="alert"></p>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>PIN</th>
+                  <th>Spun</th>
+                  <th>
+                    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="a-people"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" id="a-matches-panel">
+          <h2>Matches</h2>
+          <p id="a-matches-text">Hidden until you ask, in case you’re playing too.</p>
+          <div class="row">
+            <button class="btn btn-gold" type="button" id="a-export">Download Excel</button>
+            <button class="btn btn-ghost" type="button" id="a-toggle-matches" aria-expanded="false">
+              Show matches
+            </button>
+          </div>
+          <div class="table-wrap" id="a-matches-wrap" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th>Secret Santa</th>
+                  <th>Gifts to</th>
+                </tr>
+              </thead>
+              <tbody id="a-matches"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" id="a-memes-panel">
+          <h2>Meme drop</h2>
+          <p>
+            Add your own GIFs and video memes: Giphy, Tenor, YouTube or Shorts links, or direct .gif / .mp4
+            links, one per line. Start a line with <b>wait:</b> to show it while people wait for the draw, or
+            <b>reveal:</b> to show it next to the result. Untagged links show in both.
+          </p>
+          <form id="a-memes-form" class="a-add">
+            <label class="field"
+              ><span>Links</span>
+              <textarea
+                id="a-memes"
+                spellcheck="false"
+                placeholder="wait: https://giphy.com/gifs/…&#10;reveal: https://tenor.com/view/…&#10;https://youtube.com/shorts/…"
+              ></textarea>
+            </label>
+            <div class="row"><button class="btn btn-gold" type="submit">Save memes</button></div>
+            <p class="field-error on-dark" id="a-memes-error" role="alert"></p>
+          </form>
+          <div class="meme-wall" id="a-meme-preview"></div>
+        </section>
+
+        <section class="panel danger" id="a-danger">
+          <h2>Start over</h2>
+          <p>
+            Clearing matches keeps everyone and their PINs, so people can spin again. Deleting everyone wipes
+            the whole game.
+          </p>
+          <div class="row">
+            <button class="btn btn-ghost" type="button" id="a-reset-draws">Clear all matches</button>
+            <button class="btn btn-red" type="button" id="a-reset-all">Delete everyone</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/memes.js"></script>
+    <script src="/fx.js"></script>
+    <script>
+      FX.startSnow(document.querySelector('#snow'));
+    </script>
+    <script src="/admin.js"></script>
+  </body>
+</html>

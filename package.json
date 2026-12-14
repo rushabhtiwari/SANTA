@@ -1,0 +1,12 @@
+{
+  "name": "santa-slot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Slot-machine Secret Santa for the office",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

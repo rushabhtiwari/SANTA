@@ -1,0 +1,607 @@
+/* Santa Slot — player app. */
+(() => {
+  const { Sound, confetti, startSnow, reduce } = window.FX;
+  const M = window.Memes;
+  const { h } = M;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  const session = {
+    get token() { return localStorage.getItem('santa-token') || ''; },
+    set token(v) { v ? localStorage.setItem('santa-token', v) : localStorage.removeItem('santa-token'); },
+  };
+
+  let view = null;        // { me, match, stats } from the server
+  let hostMemes = [];     // links the host added
+  let current = null;     // current screen name
+  let pollTimer = null;
+  let reaction = null;
+
+  async function api(route, body) {
+    const res = await fetch(`/api/santa?r=${route}`, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Could not reach the server. Check your connection and try again.'), { status: res.status, data });
+    return data;
+  }
+
+  const displayName = n => n === n.toUpperCase() ? n.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()) : n;
+  const firstName = n => displayName(n).split(' ')[0];
+
+  /* ------------------------------------------------------------ toast + push */
+  let toastTimer;
+  function toast(msg, bad = false) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.toggle('bad', bad);
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  let pushTimer;
+  function notify(title, text) {
+    const p = $('#push');
+    $('#push-title').textContent = title;
+    $('#push-text').textContent = text || '';
+    p.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('show')));
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(hidePush, 6500);
+    // Also a real system notification when the tab is in the background.
+    if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState === 'hidden') {
+      try { new Notification(title, { body: text, tag: 'santa-slot' }); } catch { /* some mobile browsers only allow this from a service worker */ }
+    }
+  }
+  function hidePush() { $('#push').classList.remove('show'); }
+  $('#push').addEventListener('click', hidePush);
+
+  /* ------------------------------------------------------------------ router */
+  function show(name) {
+    current = name;
+    stopPoll();
+    $$('.screen').forEach(s => { s.hidden = s.id !== `screen-${name}`; });
+    document.body.dataset.screen = name;
+    if (name !== 'wait') $('#wait-memes').replaceChildren();
+    if (name !== 'reveal') $('#reveal-media').replaceChildren();
+    $('#whoami').hidden = !view;
+    $('#logout').hidden = !view;
+    $('#logout').disabled = false;
+    if (view) $('#whoami').textContent = `Hi, ${firstName(view.me.name)}`;
+    const heading = $(`#screen-${name} h1, #screen-${name} h2`);
+    if (heading && name !== 'id') { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function route() {
+    if (!view) return renderId();
+    if (view.match) return renderReveal(false);
+    if (view.stats.phase !== 'draw') return renderWait();
+    return renderSpin();
+  }
+
+  function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+  function startPoll(ms) { stopPoll(); pollTimer = setInterval(refresh, ms); }
+
+  async function refresh() {
+    const token = session.token;
+    if (!token) return;
+    try {
+      const latest = await api('session', { token });
+      if (token !== session.token) return;
+      view = latest;
+      if (current === 'wait') {
+        if (view.stats.phase === 'draw') {
+          notify('The draw is open 🎰', 'Chalo, apna giftee dhoondo.');
+          Sound.pop();
+          renderSpin();
+        } else updateWaitCount();
+      }
+    } catch (err) {
+      if (err.status === 401 && token === session.token) logout();
+    }
+  }
+
+  function logout() {
+    hidePush();
+    clearInterval(captionTimer);
+    session.token = '';
+    view = null;
+    reaction = null;
+    renderId();
+  }
+  $('#logout').addEventListener('click', logout);
+
+  $('#sound').addEventListener('click', () => {
+    Sound.setOn(!Sound.on);
+    syncSoundBtn();
+    if (Sound.on) Sound.pop();
+  });
+  function syncSoundBtn() {
+    const b = $('#sound');
+    b.title = Sound.on ? 'Mute sounds' : 'Enable sounds';
+    b.setAttribute('aria-pressed', String(Sound.on));
+    b.setAttribute('aria-label', Sound.on ? 'Sound on' : 'Sound off');
+  }
+
+  /* ------------------------------------------------- 1. pick your name + PIN */
+  let roster = [];   // [{ id, name, claimed }]
+  let chosen = null; // the name picked on this screen
+  const norm = v => String(v).toLowerCase().replace(/\s+/g, ' ').trim();
+
+  async function renderId() {
+    show('id');
+    showNameStep();
+    let total = '';
+    try {
+      const r = await api('names');
+      roster = r.names;
+      total = r.stats.total;
+      $('#name-error').textContent = '';
+    } catch (err) {
+      $('#name-error').textContent = err.message;
+    }
+    $('#id-count').hidden = !total;
+    $('#id-count span').textContent = `${total} Santas`;
+    roster.forEach((n,i) => { n.avatar = i % 9; });
+    renderNameList();
+  }
+
+  function showNameStep() {
+    chosen = null;
+    $('#step-name').hidden = false;
+    $('#step-pin').hidden = true;
+    $('#name-search').value = '';
+    renderNameList();
+  }
+
+  function matchingNames() {
+    const q = norm($('#name-search').value);
+    return roster.filter(n => norm(n.name).includes(q));
+  }
+
+  function avatar(i) {
+    return h('span', {class:'avatar', 'aria-hidden':'true',
+      style:`background-position:${i%3*50}% ${Math.floor(i/3)*50}%`});
+  }
+
+  function renderNameList() {
+    const list = matchingNames();
+    const rows = list.map(n => {
+      const icons = $('#row-icons').content.cloneNode(true);
+      if (!n.claimed) $('.lock',icons).remove();
+      const btn = h('button', {type:'button', class:'name-opt', onclick: () => choose(n)},
+        avatar(n.avatar), h('span', {class:'person'}, displayName(n.name)),
+        n.claimed && h('span', {class:'sr-only'}, 'PIN already set'), icons);
+      return h('li', {}, btn);
+    });
+    if (!list.length) rows.push(h('li', {class:'name-empty'},
+      roster.length ? 'No match. Check the spelling or ask your host.' : 'Ask your host to add names to the draw.'));
+    $('#name-list').replaceChildren(...rows);
+    $('#name-list').scrollTop = 0;
+  }
+
+  $('#name-search').addEventListener('input', renderNameList);
+  const listElement = $('#name-list');
+  const track = $('.scroll-track');
+  function updateScroll() {
+    const height = listElement.clientHeight;
+    const max = listElement.scrollHeight - height;
+    track.hidden = max <= 1 || !height;
+    if (track.hidden) return;
+    const thumb = $('i', track);
+    const size = Math.max(28, track.clientHeight * height / listElement.scrollHeight);
+    thumb.style.height = size + 'px';
+    thumb.style.transform = 'translateY('+(track.clientHeight-size)*listElement.scrollTop/max+'px)';
+  }
+  function scrollToPointer(e) {
+    const thumb = $('i', track).offsetHeight;
+    const pct = (e.clientY - track.getBoundingClientRect().top - thumb/2)/(track.clientHeight-thumb);
+    listElement.scrollTop = pct * (listElement.scrollHeight-listElement.clientHeight);
+  }
+  track.onpointerdown = e => { track.setPointerCapture(e.pointerId); scrollToPointer(e); };
+  track.onpointermove = e => { if (track.hasPointerCapture(e.pointerId)) scrollToPointer(e); };
+  listElement.addEventListener('scroll', updateScroll);
+  new ResizeObserver(updateScroll).observe(listElement);
+  new MutationObserver(updateScroll).observe(listElement,{childList:true});
+  $('#name-search').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const list = matchingNames();
+    if (list.length === 1) choose(list[0]);
+  });
+
+  function choose(n) {
+    Sound.ensure(); Sound.pop();
+    chosen = n;
+    $('#step-name').hidden = true;
+    $('#step-pin').hidden = false;
+    $('#pin-hello').textContent = `Hi, ${firstName(n.name)} 👋`;
+    $('#pin').value = ''; $('#pin2').value = '';
+    $('#pin-error').textContent = '';
+    const creating = !n.claimed;
+    $('#pin-label').textContent = creating ? 'Create a 4-digit PIN' : 'Enter your PIN';
+    $('#pin2-wrap').hidden = !creating;
+    $('#pin').setAttribute('autocomplete', creating ? 'new-password' : 'current-password');
+    $('#pin-help').textContent = creating
+      ? 'So nobody else can spin as you. Remember it: you’ll need it to see your giftee again.'
+      : 'Forgot it? Ask your host to reset it.';
+    $('#pin-btn').textContent = creating ? 'Set PIN and enter' : 'Let me in';
+    setTimeout(() => $('#pin').focus(), 50);
+  }
+
+  $('#pin-back').addEventListener('click', () => { showNameStep(); $('#name-search').focus(); });
+  ['#pin', '#pin2'].forEach(sel => $(sel).addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+  }));
+
+  $('#step-pin').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#pin-error');
+    const pin = $('#pin').value;
+    const creating = !chosen.claimed;
+    if (!/^\d{4}$/.test(pin)) { err.textContent = 'Your PIN must be 4 digits.'; return; }
+    if (creating && $('#pin2').value !== pin) { err.textContent = 'The two PINs don’t match. Type them again.'; $('#pin2').value = ''; $('#pin2').focus(); return; }
+    const btn = $('#pin-btn');
+    btn.disabled = $('#pin-back').disabled = true;
+    err.textContent = '';
+    try {
+      const res = await api(creating ? 'claim' : 'login', { id: chosen.id, pin });
+      session.token = res.token;
+      delete res.token;
+      view = res;
+      Sound.pop();
+      route();
+    } catch (ex) {
+      if (ex.data && typeof ex.data.claimed === 'boolean' && ex.data.claimed !== chosen.claimed) {
+        // Someone set (or the host reset) this name's PIN in the meantime: switch modes.
+        chosen.claimed = ex.data.claimed;
+        choose(chosen);
+      }
+      $('#pin-error').textContent = ex.status === 401 ? `${ex.message} ${M.WRONG_ID}` : ex.message;
+      $('#pin').value = ''; $('#pin2').value = ''; $('#pin').focus();
+      Sound.buzz();
+      $('#ticket').classList.remove('shake'); void $('#ticket').offsetWidth; $('#ticket').classList.add('shake');
+    } finally {
+      btn.disabled = $('#pin-back').disabled = false;
+    }
+  });
+
+  /* ------------------------------------------------------------ 2b. waiting */
+  function renderWait() {
+    show('wait');
+    updateWaitCount();
+    const wall = $('#wait-memes');
+    wall.textContent = '';
+    const host = hostMemes.filter(m => m.moment !== 'reveal');
+    const own = M.shuffle([...M.WAIT, ...M.ARRIVE]);
+    // Interleave the host's GIFs/videos with the built-in stickers.
+    const cards = [];
+    own.forEach((m, i) => {
+      cards.push(M.render(m, i, { total: view.stats.total }));
+      if (host[i]) cards.push(M.renderMedia(host[i], i + 1));
+    });
+    host.slice(own.length).forEach((m, i) => cards.push(M.renderMedia(m, i)));
+    wall.append(...cards.filter(Boolean));
+    $('#notify-me').hidden = !('Notification' in window) || Notification.permission !== 'default';
+    startPoll(6000);
+  }
+
+  function updateWaitCount() {
+    const { joined = 0, total } = view.stats;
+    const pct = total ? Math.round((joined / total) * 100) : 0;
+    $('#wait-bar i').style.setProperty('--p', pct + '%');
+    $('#wait-bar').setAttribute('aria-valuenow', String(joined));
+    $('#wait-bar').setAttribute('aria-valuemax', String(total));
+    $('#wait-count').textContent = `${joined} of ${total} Santas have joined`;
+  }
+
+  $('#notify-me').addEventListener('click', async () => {
+    const result = await Notification.requestPermission();
+    $('#notify-me').hidden = true;
+    toast(result === 'granted' ? 'Done. We’ll ping you when the draw opens.' : 'No pings then. Keep this tab open.');
+  });
+
+  /* ------------------------------------------------------------- 3. the reels */
+  const loop = {
+    reels: new Set(), last: 0, running: false,
+    add(r) {
+      this.reels.add(r);
+      if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(this.frame); }
+    },
+    frame: t => {
+      const dt = Math.min(0.05, Math.max(0, (t - loop.last) / 1000));
+      loop.last = t;
+      for (const r of loop.reels) if (!r.update(dt)) loop.reels.delete(r);
+      if (loop.reels.size) requestAnimationFrame(loop.frame); else loop.running = false;
+    },
+  };
+
+  class Reel {
+    constructor(el, items, { speed = 20, ticks = false } = {}) {
+      this.el = el;
+      this.items = items;
+      this.speed = speed;   // items per second at full spin
+      this.ticks = ticks;
+      this.pos = 0; this.v = 0; this.mode = 'idle'; this.lastIdx = 0;
+      this.strip = h('div', { class: 'reel-strip' });
+      this.nodes = Array.from({ length: 6 }, () => h('div', { class: 'reel-item' }));
+      this.strip.append(...this.nodes);
+      el.append(this.strip);
+      this.measure();
+    }
+    measure() {
+      if (!this.el.clientHeight && this.H) return;
+      const height = this.el.clientHeight / 3 || 58;
+      const ratio = height / (this.H || height);
+      this.H = height;
+      for (const key of ['pos','v','vmax','landFrom','landTo']) {
+        if (this[key] != null) this[key] *= ratio;
+      }
+      this.render();
+    }
+    setItems(items) { this.items = items.length ? items : ['—']; this.render(); }
+    itemAt(j) { const n = this.items.length; return this.items[((j % n) + n) % n]; }
+    render() {
+      const H = this.H, base = Math.floor(this.pos / H);
+      for (let k = 0; k < 6; k++) {
+        const j = base - 2 + k;
+        const y = this.pos - j * H + H; // y === H means "sitting on the payline"
+        const n = this.nodes[k];
+        const txt = this.itemAt(j);
+        if (n.dataset.item !== String(txt)) {
+          n.dataset.item = txt;
+          if (this.ticks) n.textContent = txt;
+          else n.replaceChildren(txt === '🎁' ? h('img',{src:'/art/gift-dance.png',alt:''}) : avatar(txt));
+        }
+        n.style.setProperty('--t', `translate3d(0,${y.toFixed(2)}px,0)`);
+        n.style.transform = 'var(--t)';
+        n.classList.toggle('is-center', this.mode === 'idle' && Math.abs(y - H) < 1);
+      }
+      const blur = reduce ? 0 : Math.min(2.4, this.v / (H * 9));
+      this.strip.style.filter = blur > 0.25 ? `blur(${blur.toFixed(2)}px)` : '';
+    }
+    spin() {
+      this.vmax = this.speed * this.H * (reduce ? 0.4 : 1);
+      this.mode = 'accel';
+      loop.add(this);
+    }
+    halt() { this.mode = 'idle'; this.v = 0; this.render(); }
+    update(dt) {
+      if (this.mode === 'accel') {
+        this.v = Math.min(this.vmax, this.v + this.vmax * 2.4 * dt);
+        this.pos += this.v * dt;
+        if (this.v >= this.vmax) this.mode = 'spin';
+      } else if (this.mode === 'spin') {
+        this.pos += this.v * dt;
+      } else if (this.mode === 'land') {
+        const p = Math.min(1, Math.max(0, (performance.now() - this.landStart) / this.landDur));
+        const prev = this.pos;
+        this.pos = this.landFrom + (this.landTo - this.landFrom) * (1 - Math.pow(1 - p, 3));
+        this.v = dt ? (this.pos - prev) / dt : 0;
+        if (p >= 1) {
+          this.pos = this.landTo; this.v = 0; this.mode = 'idle';
+          this.render();
+          const done = this.onLand; this.onLand = null;
+          done && done();
+          return false;
+        }
+      } else return false;
+      const idx = Math.floor(this.pos / this.H);
+      if (idx !== this.lastIdx) { this.lastIdx = idx; if (this.ticks) Sound.tick(); }
+      this.render();
+      return true;
+    }
+    /** Decelerate smoothly so `target` comes to rest on the payline. */
+    land(target, minDur = 2.4) {
+      return new Promise(resolve => {
+        const H = this.H, n = this.items.length;
+        const v = Math.max(this.v, H * 6);
+        let j = Math.ceil((this.pos + (v * minDur) / 3) / H);
+        if (!this.items.includes(target)) this.items[((j % n) + n) % n] = target;
+        for (let guard = 0; this.itemAt(j) !== target && guard <= n; guard++) j++;
+        const to = j * H;
+        const dur = reduce ? .12 : Math.min(minDur + .85, Math.max(.6, (3 * (to - this.pos)) / v));
+        Object.assign(this, { landFrom: this.pos, landTo: to, landDur: dur * 1000, landStart: performance.now(), mode: 'land', onLand: resolve });
+        loop.add(this);
+      });
+    }
+  }
+
+  const SYMBOLS = ['🎁', 0, 1, 2, 3, 4, 5, 6, 7, 8];
+  let reels = null;
+  let spinState = 'idle';
+  let spinStartedAt = 0;
+  let captionTimer = null;
+  let reelNames = ['· · ·'];
+
+  function makeSequence(names) {
+    if (!names.length) return ['—'];
+    const seq = [];
+    while (seq.length < 24) {
+      const s = M.shuffle(names.slice());
+      if (seq.length && s.length > 1 && s[0] === seq[seq.length - 1]) [s[0], s[1]] = [s[1], s[0]];
+      seq.push(...s);
+    }
+    // The reel wraps around, so the last name must not repeat the first one either.
+    const last = seq.length - 1;
+    if (names.length > 2 && seq[last] === seq[0]) [seq[last], seq[last - 1]] = [seq[last - 1], seq[last]];
+    return seq;
+  }
+
+  async function renderSpin() {
+    show('spin');
+    resetCabinet();
+    updateLed();
+    if (!reels) {
+      $('#bulbs').append(...Array.from({ length: 16 }, () => h('span')));
+      reels = {
+        l: new Reel($('#reel-l'), M.shuffle(SYMBOLS.slice()), { speed: 16 }),
+        main: new Reel($('#reel-main'), ['· · ·'], { speed: 18, ticks: true }),
+        r: new Reel($('#reel-r'), M.shuffle(SYMBOLS.slice()), { speed: 22 }),
+      };
+      addEventListener('resize', () => Object.values(reels).forEach(r => r.measure()));
+    } else {
+      Object.values(reels).forEach(r => r.measure());
+    }
+    const token = session.token;
+    reels.main.setItems(['· · ·']);
+    try {
+      const { names } = await api('reel', { token });
+      if (current !== 'spin' || token !== session.token || spinState !== 'idle') return;
+      reelNames = makeSequence(names);
+      reels.main.setItems(reelNames.slice());
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  function updateLed() {
+    const left = Math.max(0, view.stats.total - view.stats.drawn);
+    $('#led').textContent = `${String(left).padStart(2, '0')} left in the hat`;
+  }
+
+  function resetCabinet() {
+    spinState = 'idle';
+    $('#logout').disabled = false;
+    $('#cabinet').classList.remove('is-spinning', 'is-win');
+    setBtn('Start');
+    $('#spin-caption').textContent = 'Hit Start. Hit Stop when your gut says so.';
+  }
+
+  function setBtn(label, mode = 'start', disabled = false) {
+    const b = $('#spin-btn');
+    b.textContent = label;
+    b.classList.toggle('is-stop', mode === 'stop');
+    b.disabled = disabled;
+    b.setAttribute('aria-label', mode === 'stop' ? 'Stop the reels' : mode === 'start' ? 'Start the reels' : 'Landing…');
+  }
+
+  function rotateCaptions() {
+    const caps = M.shuffle(M.CAPTIONS.slice());
+    let i = 0;
+    $('#spin-caption').textContent = caps[0];
+    clearInterval(captionTimer);
+    captionTimer = setInterval(() => { i = (i + 1) % caps.length; $('#spin-caption').textContent = caps[i]; }, 1500);
+  }
+
+  function pullLever() {
+    const l = $('#lever');
+    l.classList.add('pulled');
+    setTimeout(() => l.classList.remove('pulled'), 380);
+  }
+
+  async function toggleSpin() {
+    if (spinState === 'idle') {
+      if (view.match) return renderReveal(false);
+      if (reels.main.items[0] === 'Try again') reels.main.setItems(reelNames.slice());
+      spinState = 'spinning';
+      $('#logout').disabled = true;
+      spinStartedAt = performance.now();
+      Sound.ensure(); Sound.start();
+      pullLever();
+      setBtn('Stop', 'stop');
+      $('#cabinet').classList.remove('is-win');
+      $('#cabinet').classList.add('is-spinning');
+      Object.values(reels).forEach(r => r.spin());
+      rotateCaptions();
+      return;
+    }
+    if (spinState !== 'spinning') return;
+
+    spinState = 'landing';
+    setBtn('…', 'wait', true);
+    pullLever();
+    Sound.thunk();
+    const minSpin = reduce ? 300 : 1100;
+    const elapsed = performance.now() - spinStartedAt;
+
+    let res;
+    try {
+      [res] = await Promise.all([api('draw', { token: session.token }), sleep(Math.max(0, minSpin - elapsed) + (reduce ? 0 : M.rand(900)))]);
+    } catch (err) {
+      clearInterval(captionTimer);
+      Object.values(reels).forEach(r => r.halt());
+      reels.main.setItems(['Try again']);
+      reels.main.pos = 0; reels.main.render();
+      $('#cabinet').classList.remove('is-spinning');
+      $('#spin-caption').textContent = err.message;
+      Sound.buzz();
+      spinState = 'idle';
+      $('#logout').disabled = false;
+      setBtn('Start');
+      if (err.status === 409) { await refresh(); if (current === 'spin' && view.stats.phase !== 'draw') renderWait(); }
+      return;
+    }
+
+    view = res;
+    clearInterval(captionTimer);
+    $('#spin-caption').textContent = 'Dil thaam ke baitho…';
+    // How long each reel coasts is random too, so the stop can't be timed.
+    await reels.l.land('🎁', reduce ? 0.4 : 0.7 + M.randFloat() * 0.5); Sound.reelStop();
+    await reels.r.land('🎁', reduce ? 0.4 : 0.5 + M.randFloat() * 0.5); Sound.reelStop();
+    await reels.main.land(view.match.name, reduce ? 0.6 : 2 + M.randFloat() * 1.6);
+    Sound.reelStop();
+    $('#cabinet').classList.remove('is-spinning');
+    $('#cabinet').classList.add('is-win');
+    $('#spin-caption').textContent = `It’s ${view.match.name}!`;
+    Sound.jackpot();
+    confetti($('#confetti'));
+    updateLed();
+    await sleep(reduce ? 400 : 1500);
+    spinState = 'idle';
+    renderReveal(true);
+  }
+
+  $('#spin-btn').addEventListener('click', toggleSpin);
+  $('#lever').addEventListener('click', toggleSpin);
+  document.addEventListener('keydown', e => {
+    if ($('dialog[open]') || current !== 'spin' || e.code !== 'Space' || e.repeat) return;
+    if (e.target.closest('button, input, textarea, a')) return;
+    e.preventDefault();
+    toggleSpin();
+  });
+
+  /* ---------------------------------------------------------------- 4. reveal */
+  function renderReveal(fresh) {
+    show('reveal');
+    renderRevealContent();
+    if (fresh) notify('You’ve got a match! 🎁', 'Keep it secret. Kisi ko bataana mat 🤫');
+    else notify('Your match is saved', 'Your PIN brings you back here any time.');
+  }
+
+  function renderRevealContent() {
+    const { match } = view;
+    $('#giftee-name').textContent = displayName(match.name);
+    $('#suggestion').textContent = '';
+    reaction = reaction || M.pick(M.REACTIONS);
+    $('#reaction').replaceChildren(M.render(reaction, 1));
+
+    const media = $('#reveal-media');
+    media.textContent = '';
+    const pool = hostMemes.filter(m => m.moment === 'reveal');
+    const fallback = hostMemes.filter(m => m.moment === 'any');
+    const chosen = pool.length ? M.pick(pool) : fallback.length ? M.pick(fallback) : null;
+    if (chosen) media.append(M.renderMedia(chosen, 0));
+  }
+
+  /* ------------------------------------------------------------------- start */
+  async function init() {
+    startSnow($('#snow'));
+    syncSoundBtn();
+
+    try { hostMemes = ((await api('memes')).memes || []).map(M.mediaFromUrl).filter(Boolean); } catch { /* memes are optional */ }
+
+    if (session.token) {
+      try { view = await api('session', { token: session.token }); }
+      catch (err) { if (err.status === 401) session.token = ''; }
+    }
+    route();
+  }
+
+  init();
+})();

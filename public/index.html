@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#bc001e" />
+    <title>Secret Santa · Santa Slot</title>
+    <link rel="icon" href="/art/santa.webp" />
+    <link rel="preload" href="/art/lilita.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="scenery" aria-hidden="true">
+      <div class="village"></div>
+      <canvas id="snow"></canvas>
+      <div class="crystals"></div>
+    </div>
+    <header class="topbar">
+      <a class="wordmark" href="/"><img src="/art/santa.webp" alt="" />Santa Slot</a>
+
+      <nav class="top-actions" aria-label="Main">
+        <span id="whoami" hidden></span>
+        <button id="logout" hidden>Switch name</button>
+        <button data-ride aria-label="Sleigh Ride" title="Sleigh Ride">
+          <svg class="icon play" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 6h12c3 0 4 6 4 11 0 3-3 3-6-1H8c-3 4-6 4-6 1 0-5 1-11 4-11Z M6 11h4M8 9v4m7-1h.1m2.9-2h.1"
+            /></svg
+          ><span>Sleigh Ride</span>
+        </button>
+        <button id="how" aria-label="How to play" title="How to play">
+          <svg class="icon help" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"
+            /></svg
+          ><span>How to play</span>
+        </button>
+        <a class="host" href="/admin" aria-label="Host desk" title="Host desk"
+          ><svg class="icon lock" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"
+            /></svg
+          ><span>Host desk</span></a
+        >
+        <button id="sound" aria-pressed="true" aria-label="Sound">
+          <svg class="icon sound" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14" /></svg
+          ><svg class="icon mute" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+    <main class="stage">
+      <section id="screen-id" class="screen screen-id" hidden>
+        <div class="hero">
+          <h1 class="hero-title">
+            <img src="/art/lettering.webp" alt="Secret Santa" fetchpriority="high" />
+          </h1>
+          <button
+            class="sleigh"
+            data-ride
+            aria-label="Play Santa’s Sleigh Ride"
+            title="Take the sleigh for a spin!"
+          >
+            <img src="/art/sleigh.webp" alt="Santa waving from his flying sleigh" fetchpriority="high" />
+          </button>
+        </div>
+        <div class="ticket" id="ticket">
+          <div id="step-name">
+            <label for="name-search" class="ticket-label">Find your name</label>
+            <div class="stats">
+              <span id="id-count" hidden
+                ><svg class="icon people" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20v-1c0-6 14-6 14 0v1M17 5q5 3 0 6M19 15q3 1 3 5"
+                  /></svg
+                ><span></span></span
+              ><span
+                ><svg class="icon gift" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C11-1 1 2 6 7q1 1 6 1C13-1 23 2 18 7q-1 1-6 1"
+                  /></svg
+                >₹500 budget</span
+              >
+            </div>
+            <div class="search">
+              <svg class="icon search" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6" /></svg
+              ><input
+                id="name-search"
+                class="name-search"
+                type="search"
+                placeholder="Search your name…"
+                autocomplete="off"
+                spellcheck="false"
+                aria-controls="name-list"
+              />
+            </div>
+            <div class="roster">
+              <ul class="name-list" id="name-list" aria-label="Names"></ul>
+              <div class="scroll-track" aria-hidden="true" hidden><i></i></div>
+            </div>
+            <p class="field-error" id="name-error" role="alert"></p>
+            <p class="fineprint">Name missing? <strong>Ask your host to add you.</strong></p>
+          </div>
+          <form id="step-pin" novalidate hidden>
+            <p class="pin-hello" id="pin-hello"></p>
+            <label for="pin" class="ticket-label" id="pin-label">Create a 4-digit PIN</label>
+            <input
+              id="pin"
+              class="pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              placeholder="••••"
+              aria-describedby="pin-help pin-error"
+            />
+            <div id="pin2-wrap">
+              <label for="pin2" class="ticket-label">Type it again</label>
+              <input
+                id="pin2"
+                class="pin-input"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="4"
+                placeholder="••••"
+                autocomplete="new-password"
+              />
+            </div>
+            <p class="pin-help" id="pin-help"></p>
+            <p class="field-error" id="pin-error" role="alert"></p>
+            <button class="btn btn-red" type="submit" id="pin-btn">Let me in</button>
+            <button type="button" class="link-btn on-light" id="pin-back">Not you? Pick another name</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2b. Waiting for the host -->
+      <section id="screen-wait" class="screen" hidden>
+        <h2 class="title">You’re in. Now we wait.</h2>
+        <p class="lede">The machine is paused. It unlocks as soon as your host opens the draw.</p>
+        <div class="cane" role="progressbar" aria-label="Santas joined" aria-valuemin="0" id="wait-bar">
+          <i></i>
+        </div>
+        <p class="cane-label" id="wait-count"></p>
+        <div class="wait-actions">
+          <button class="btn btn-gold" data-ride>
+            <svg class="icon play" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 6h12c3 0 4 6 4 11 0 3-3 3-6-1H8c-3 4-6 4-6 1 0-5 1-11 4-11Z M6 11h4M8 9v4m7-1h.1m2.9-2h.1"
+              />
+            </svg>
+            Play Sleigh Ride
+          </button>
+          <button type="button" id="notify-me" class="btn btn-gold" hidden>Ping me when it opens</button>
+        </div>
+        <div class="meme-wall" id="wait-memes"></div>
+      </section>
+
+      <!-- 3. The slot machine -->
+      <section id="screen-spin" class="screen" hidden>
+        <h2
+          class="sr-only"
+          style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"
+        >
+          Spin for your giftee
+        </h2>
+        <div class="cabinet" id="cabinet">
+          <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+          <div class="sign" aria-hidden="true">Santa Slot</div>
+          <div class="window">
+            <div class="reel reel-side" id="reel-l" aria-hidden="true"></div>
+            <div class="reel reel-main" id="reel-main" aria-hidden="true"></div>
+            <div class="reel reel-side" id="reel-r" aria-hidden="true"></div>
+          </div>
+          <div class="cab-row"><span class="led" id="led"></span></div>
+          <button class="spin-btn" id="spin-btn" type="button">Start</button>
+          <p class="spin-caption" id="spin-caption" aria-live="polite">
+            Hit Start. Hit Stop when your gut says so.
+          </p>
+          <button class="lever" id="lever" type="button" tabindex="-1" aria-hidden="true">
+            <span class="lever-arm"><span class="knob"></span></span><span class="lever-mount"></span>
+          </button>
+          <div class="cabinet-base" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- 4. Reveal -->
+      <section id="screen-reveal" class="screen" hidden>
+        <div class="ticket reveal-ticket">
+          <p class="reveal-kicker">You’re Secret Santa for</p>
+          <h2 class="giftee" id="giftee-name"></h2>
+          <div id="reaction" class="reaction"></div>
+
+          <div class="reveal-foot">
+            <p>Keep it secret. Your gift budget is <b>₹500</b>.</p>
+            <div class="reveal-buttons">
+              <button class="btn btn-red" id="ideas">
+                <svg class="icon gift" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C11-1 1 2 6 7q1 1 6 1C13-1 23 2 18 7q-1 1-6 1"
+                  />
+                </svg>
+                Gift ideas
+              </button>
+              <button class="btn btn-gold" id="make-tag">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 4h9l10 10-8 8L3 11zM8 8h.1" /></svg
+                >Make gift tag
+              </button>
+            </div>
+            <p id="suggestion" role="status"></p>
+          </div>
+        </div>
+        <div class="reveal-media" id="reveal-media"></div>
+      </section>
+    </main>
+
+    <template id="row-icons"
+      ><svg class="icon lock" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"
+        /></svg
+      ><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg
+    ></template>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <button class="close" aria-label="Close">
+        <svg class="icon x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18" /></svg>
+      </button>
+      <h2 id="guide-title">How to play</h2>
+      <ol>
+        <li>
+          <b>Find yourself</b>Choose your name and set a 4-digit PIN. If you’ve played before, use the same
+          PIN.
+        </li>
+        <li>
+          <b>Spin the reels</b>Press Start, then Stop to meet your giftee. One spin each. You can’t draw
+          yourself.
+        </li>
+        <li>
+          <b>Keep it secret</b>Pick a gift within ₹500. Come back with your PIN any time to see your match.
+        </li>
+      </ol>
+      <button class="btn btn-red close-guide">Got it!</button>
+      <p>
+        Just here for a joyride? <button data-ride>Play Sleigh Ride</button> for fun. It won’t change your
+        match.
+      </p>
+    </dialog>
+    <dialog id="tag-maker" aria-labelledby="tag-title">
+      <button class="close" aria-label="Close">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18" /></svg>
+      </button>
+      <h2 id="tag-title">Your gift tag</h2>
+      <canvas
+        id="tag-image"
+        width="1400"
+        height="880"
+        role="img"
+        aria-label="Printable gift tag preview"
+      ></canvas>
+      <label for="tag-note">Your note</label>
+      <textarea
+        id="tag-note"
+        rows="2"
+        maxlength="90"
+        placeholder="Write a message for your giftee…"
+      ></textarea>
+      <div class="reveal-buttons">
+        <button class="btn btn-ghost" id="shuffle-note">New note</button>
+        <button class="btn btn-red" id="save-tag">Download PNG</button>
+      </div>
+      <p id="tag-info" role="status">
+        The tag includes your giftee’s name. Keep your own name out of the note.
+      </p>
+    </dialog>
+    <dialog id="ride" aria-label="Sleigh Ride">
+      <button class="close" aria-label="Close game">
+        <svg class="icon x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18" /></svg>
+      </button>
+      <div id="sky"></div>
+      <div id="scoreboard" hidden><span id="delivered"></span><span id="clock"></span></div>
+      <div id="game-note" role="status"></div>
+      <div id="ride-menu">
+        <h2>Sleigh Ride</h2>
+        <p id="instructions">Fly through the golden rings to deliver gifts. You’ve got 30 seconds!</p>
+        <p class="keys">Use ← → or tap a lane to steer</p>
+        <button id="go" class="btn btn-gold">Let’s fly!</button>
+        <div id="best"></div>
+      </div>
+    </dialog>
+    <div id="push" class="push" role="status" aria-live="polite" hidden>
+      <span class="push-icon" aria-hidden="true">🎅</span>
+      <span class="push-app">Santa Slot</span>
+      <span class="push-time">now</span>
+      <p class="push-body" style="margin: 0"><span id="push-title"></span><small id="push-text"></small></p>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+
+    <script src="/fx.js"></script>
+    <script src="/memes.js"></script>
+    <script src="/tags.js"></script>
+    <script src="/winter.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
