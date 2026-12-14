@@ -1,2 +1,5 @@
 data/
 lib/names.js
+.env*
+test/
+Lets-Tute-Christmas.png
