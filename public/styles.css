@@ -12,12 +12,12 @@
 :root {
   --snow: #fff9ed;
   --ink: #432120;
-  --gold: #ffdb64;
+  --gold: #f6d882;
   --gold-deep: #be700c;
-  --cranberry: #d80f27;
-  --cranberry-deep: #ae0920;
-  --cranberry-dark: #710619;
-  --pine-3: #80051c;
+  --cranberry: #ac2c3e;
+  --cranberry-deep: #94293b;
+  --cranberry-dark: #642034;
+  --pine-3: #60253a;
   --holly: #146347;
   --mint: #b7f3d0;
   --bubblegum: #ffa3ad;
@@ -47,7 +47,7 @@ body {
     650 16px/1.4 Nunito,
     sans-serif;
   color: var(--snow);
-  background: #ba001e;
+  background: #722940;
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -105,7 +105,165 @@ h2[tabindex] {
 }
 .scenery {
   z-index: -1;
-  background: radial-gradient(ellipse at 46% 46%, #f13833 0%, #dd1024 43%, #be001d 74%, #97001b);
+  background: #722940;
+}
+.sky-dusk,
+.sky-night {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, #852f3530, #9e3f3438 50%, transparent 88%),
+    url('/art/twilight.webp') center bottom/100% 100%;
+}
+.sky-night {
+  background:
+    linear-gradient(165deg, #0d1832 0%, #1f4057 49%, #44898f 78%, #e0abc0 95%),
+    url('/art/twilight.webp') center bottom/100% 100%;
+  background-blend-mode: color;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.sky-night::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 75% 56%, #4adcc429, transparent 46%), linear-gradient(#07152b5e, #0c233752);
+}
+[data-sky='night'] .sky-night {
+  opacity: 1;
+}
+[data-sky='night'] .village {
+  filter: brightness(0.83) saturate(0.8);
+}
+[data-sky='night'] :is(.panel, .ticket, dialog:not(#ride)) {
+  background: linear-gradient(145deg, #f0e6d3, #e9d8c0);
+  box-shadow:
+    0 5px #d1a77b,
+    0 14px 50px #03112680;
+}
+[data-sky='night'] :is(.name-search, .pin-input, textarea, .field input) {
+  background: #fff7e9;
+}
+[data-sky='night'] .hero {
+  filter: brightness(0.9);
+}
+.crystals {
+  opacity: 0.66;
+}
+#snow {
+  opacity: 0.78;
+}
+#theme {
+  border: 1.5px solid #ffebdc88;
+  background: #2c0b211f;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  margin-left: -18px;
+}
+#theme[aria-pressed='true'] .moon,
+#theme[aria-pressed='false'] .sun,
+#logout .icon {
+  display: none;
+}
+#theme .sun {
+  color: #ffe2a2;
+}
+#logout {
+  max-width: none;
+}
+@media (max-width: 1170px) {
+  #whoami {
+    display: none;
+  }
+  #theme {
+    margin-left: -9px;
+  }
+}
+@media (max-width: 920px) {
+  #theme {
+    margin-left: 0;
+  }
+  #logout .icon {
+    display: block;
+  }
+  .top-actions #logout {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 740px) {
+  .topbar .company {
+    padding: 8px 12px;
+    border-radius: 12px;
+  }
+  .topbar .company img {
+    width: 90px;
+  }
+  .topbar .company::after {
+    border-radius: 9px;
+  }
+  #theme {
+    height: 36px;
+    width: 36px;
+  }
+  .top-actions #logout {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 420px) {
+  .topbar .top-actions {
+    gap: 4px;
+  }
+  .topbar .top-actions :is(#theme, #sound, #logout, .host) {
+    min-width: 32px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .topbar:has(#logout:not([hidden])) .company img {
+    width: 74px;
+  }
+  .topbar:has(#logout:not([hidden])) .company {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 355px) {
+  .topbar .top-actions {
+    gap: 2px;
+  }
+  .topbar:has(#logout:not([hidden])) #how {
+    display: none;
+  }
+  .topbar .company img {
+    width: 77px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .sky-dusk,
+  .sky-night {
+    background-size:
+      100% 100%,
+      auto 100%;
+  }
+}
+@media (min-width: 921px) and (max-width: 1020px) {
+  .topbar .top-actions {
+    gap: 14px;
+  }
+  .topbar #sound,
+  .topbar #theme {
+    margin-left: 0;
+  }
+  .topbar #logout {
+    padding: 0 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .village,
+  .hero {
+    transition: filter 0.8s;
+  }
 }
 .village {
   position: absolute;
@@ -130,7 +288,7 @@ h2[tabindex] {
 .topbar,
 .top-actions,
 .top-actions > *,
-.wordmark,
+.company,
 .stats,
 .stats span,
 .btn {
@@ -145,19 +303,29 @@ h2[tabindex] {
   position: relative;
   z-index: 2;
 }
-.wordmark {
-  font: 400 clamp(24px, 2.3vw, 34px)/1 var(--display);
-  gap: 10px;
-  text-shadow: 0 3px 2px #8e081c88;
-  white-space: nowrap;
+.company {
+  position: relative;
+  padding: 9px 20px 10px;
+  border-radius: 17px;
+  background: linear-gradient(130deg, #fff9ec, #ffeacb);
+  box-shadow:
+    0 3px 0 #e3b67f,
+    0 7px 16px #1c081933;
+  transition: transform 0.25s;
 }
-.wordmark img {
-  width: 1.6em;
-  filter: drop-shadow(0 4px 3px #7c091a66);
-  transition: transform 0.3s;
+.company::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed #b478555e;
+  border-radius: 13px;
 }
-.wordmark:hover img {
-  transform: rotate(-13deg);
+.company img {
+  width: clamp(105px, 8.5vw, 132px);
+  display: block;
+}
+.company:hover {
+  transform: translateY(-2px);
 }
 .top-actions {
   gap: clamp(16px, 2.3vw, 40px);
@@ -176,7 +344,7 @@ h2[tabindex] {
 #logout,
 #a-logout {
   border: 1.5px solid #ffebdc88;
-  background: #8b001327;
+  background: #32142624;
   border-radius: 28px;
   padding: 0 19px;
 }
@@ -245,12 +413,12 @@ h2[tabindex] {
   position: relative;
   width: 98%;
   margin: auto;
-  animation: fly 4.6s ease-in-out infinite;
   filter: drop-shadow(0 13px 9px #8000146b);
+  transform: rotateY(var(--tilt, 0deg));
 }
 .sleigh img {
+  animation: fly 5.6s ease-in-out infinite;
   transition: scale 0.32s;
-  transform: rotateY(var(--tilt, 0deg));
 }
 .sleigh:hover img {
   scale: 1.035;
@@ -269,12 +437,12 @@ h2[tabindex] {
 dialog {
   border: 0;
   border-radius: 32px;
-  background: linear-gradient(120deg, #fffdf5, #fff6e6);
+  background: linear-gradient(120deg, #fff9eb, #fff2df);
   color: var(--ink);
   box-shadow:
-    0 6px 0 #ffd5a5,
-    0 11px 0 #a6061d88,
-    0 24px 44px #78001550;
+    0 6px 0 #eac192,
+    0 11px 0 #64223966,
+    0 24px 44px #3913294a;
 }
 .ticket {
   position: relative;
@@ -309,7 +477,7 @@ dialog {
 dialog h2 {
   display: block;
   font: 400 clamp(32px, 3.15vw, 46px)/1.1 var(--display);
-  color: #bd0b20;
+  color: #a42c3b;
   letter-spacing: -0.02em;
 }
 .stats {
@@ -457,7 +625,7 @@ textarea:focus {
 }
 .btn-red {
   color: white;
-  background: linear-gradient(#ec2731, #cb0622);
+  background: linear-gradient(#bc4150, #9f263b);
   box-shadow: 0 4px #99011f;
 }
 .btn-gold {
@@ -486,6 +654,7 @@ textarea:focus {
   font-weight: 850;
   font-size: 17px;
 }
+
 .pin-input {
   font-size: 26px;
   width: 210px;
@@ -804,16 +973,16 @@ textarea:focus {
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 10px var(--gold);
-  animation: chase 1.2s steps(1) infinite;
+  animation: chase 2s ease-in-out infinite;
 }
 .bulbs span:nth-child(even) {
-  animation-delay: 0.6s;
+  animation-delay: 1s;
 }
 .is-spinning .bulbs span {
-  animation-duration: 0.24s;
+  animation-duration: 1.2s;
 }
 .is-spinning .bulbs span:nth-child(even) {
-  animation-delay: 0.12s;
+  animation-delay: 0.6s;
 }
 .is-win .bulbs span {
   animation: none;
@@ -822,8 +991,8 @@ textarea:focus {
 }
 @keyframes chase {
   50% {
-    background: #7a4b10;
-    box-shadow: none;
+    background: #ce9251;
+    box-shadow: 0 0 4px #ecaa65;
   }
 }
 
@@ -1067,7 +1236,7 @@ textarea:focus {
 .cabinet-base {
   height: 36px;
   margin: 6px -22px 0;
-  background: repeating-linear-gradient(45deg, #fdf6df 0 14px, #e21826 14px 28px);
+  background: repeating-linear-gradient(45deg, #fdf6df 0 14px, #ae3845 14px 28px);
   border-top: 4px solid var(--gold-deep);
   border-radius: 0 0 20px 20px;
 }
@@ -1548,6 +1717,14 @@ dialog::backdrop {
 }
 #best {
   margin-top: 22px;
+  max-width: 420px;
+  color: #fff6de;
+  background: #160e2790;
+  padding: 8px 16px;
+  border-radius: 12px;
+}
+#best:empty {
+  display: none;
 }
 #scoreboard {
   position: absolute;
@@ -1634,10 +1811,6 @@ dialog::backdrop {
   .topbar {
     width: 94%;
   }
-  .wordmark {
-    gap: 5px;
-    font-size: 22px;
-  }
   .screen-id {
     display: flex;
     flex-direction: column;
@@ -1667,9 +1840,6 @@ dialog::backdrop {
   }
   .village {
     height: 185px;
-  }
-  .scenery {
-    background: radial-gradient(ellipse at 46% 37%, #f03b2e, #d20a22 63%, #ac001e);
   }
   .name-list {
     --row: 56px;
@@ -1742,12 +1912,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 500px) {
-  .topbar:has(#logout:not([hidden])) .wordmark {
-    font-size: 0;
-  }
-  .topbar:has(#logout:not([hidden])) .wordmark img {
-    width: 38px;
-  }
   .hero {
     width: 96%;
     min-height: 135px;
@@ -1796,12 +1960,6 @@ dialog::backdrop {
 @media (max-width: 365px) {
   .top-actions {
     gap: 3px;
-  }
-  .wordmark {
-    font-size: 18px;
-  }
-  .wordmark img {
-    width: 27px;
   }
   .ticket {
     padding-inline: 20px;
@@ -1872,14 +2030,7 @@ body {
     max-width: 6vw;
   }
 }
-@media (max-width: 400px) {
-  .topbar:has(#a-logout:not([hidden])) .wordmark {
-    font-size: 0;
-  }
-  .topbar:has(#a-logout:not([hidden])) img {
-    width: 34px;
-  }
-}
+
 .m-gif {
   display: block;
   width: 120px;
@@ -1928,8 +2079,8 @@ body {
 }
 .cabinet {
   background:
-    radial-gradient(ellipse at 50% 16%, #fa3544, transparent 62%),
-    linear-gradient(125deg, #ff3946, #b90424 50%, #940321);
+    radial-gradient(ellipse at 50% 16%, #bd4555, transparent 62%),
+    linear-gradient(125deg, #b63746, #97273d 50%, #671b32);
   box-shadow:
     inset 0 6px 8px #ffebbe83,
     inset 0 -5px 14px #64031188,
@@ -1968,7 +2119,7 @@ body {
     0 0 0 8px #7e071dcc;
 }
 .cabinet .spin-btn.is-stop {
-  background: radial-gradient(circle at 35% 30%, #ff766c, #dc0a27 56%, #980120);
+  background: radial-gradient(circle at 35% 30%, #d96b60, #b43244 56%, #8a2634);
   color: white;
 }
 .cabinet.is-win {

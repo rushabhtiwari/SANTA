@@ -124,21 +124,4 @@
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     }),
   );
-  let game;
-  async function openRide() {
-    if (guide.open) guide.close();
-    ride.showModal();
-    $('#go').disabled = true;
-    $('#go').textContent = 'Loading…';
-    try {
-      game ||= import('/ride.js').then((module) => module.setup(ride));
-      const controller = await game;
-      if (ride.open) controller.open();
-    } catch {
-      game = null;
-      $('#instructions').textContent = 'Couldn’t load the sleigh. Close this window and try again.';
-      $('#go').textContent = 'Unavailable';
-    }
-  }
-  document.querySelectorAll('[data-ride]').forEach((button) => (button.onclick = openRide));
 })();

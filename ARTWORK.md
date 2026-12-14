@@ -30,3 +30,17 @@ The header and favicon use `public/art/santa.webp`, a detail from the friends sp
 
 The mini-game uses local Three.js r160 and builds the 3D scenery and characters from geometry at runtime. See `public/vendor/three-LICENSE.txt`. The Lilita One and Nunito font licenses are in `public/art/`.
 
+
+## December branding update
+
+The built-in Imagegen tool made the following assets for the Let’s Tute event.
+
+### public/art/lets-tute.webp
+
+The supplied company logo was the edit reference. The full-size transparent PNG is also included in the project as `Lets-Tute-Christmas.png`.
+
+Precise brand logo recolor. Reproduce the provided Let’s tute logo exactly as drawn, changing only the color from blue to flat rich Christmas cranberry red #AE283B, removing the white paper background and tiny paper noise to clean transparency. Same single ink red for every stroke and letter. Keep all letter shapes, placement, kerning and proportions identical to the source, preserving the small handwritten 'Let's' attached at the upper left and the large lowercase rounded connected 'tute'. Crisp flat clean vector-like edges. Landscape wide format, tight transparent padding all around logo. No added details, no shading, no ornament, no border, no shadows, no other text.
+
+### public/art/twilight.webp
+
+Create a background matte painting, very wide landscape 16:9, a peaceful storybook Christmas Eve sky. For a festive 3D website with additional characters placed later. Empty softly graded sky takes up the upper 80 percent of the entire image. Top of sky calming DARK muted mulled wine burgundy transitioning into velvet cranberry Christmas red, gentle dusky faded warm red and muted rose pink at the low horizon with a warm soft peach glow in the far distance. Desaturated twilight. In the BOTTOM 20 percent only, layers of low snowy hills and distant snow-covered pine forest and distant snowy alpine mountains, blue lavender shadows, beautiful winter air haze, tiny warm lights in a valley at bottom, no large objects. Keep the horizon very low, empty in center. A few tiny sparkling stars scattered across sky. Softest hints of dreamy diffuse wispy clouds along the far edges. Understated, magical, premium cinematic Christmas movie background, soothing like a calm winter dusk, soft film grain. NO harsh pure reds, no bright lights, no moon, no sun, no large snowflakes, no people, no Santa, no large houses, no foreground trees, no text or graphics, no signage.

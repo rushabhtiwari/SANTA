@@ -4,27 +4,47 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#bc001e" />
-    <title>Host desk · Santa Slot</title>
+    <meta name="theme-color" content="#76273b" />
+    <title>Host desk · Let’s Tute</title>
     <link rel="icon" href="/art/santa.webp" />
     <link rel="preload" href="/art/lilita.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <div class="scenery" aria-hidden="true">
+      <div class="sky-dusk"></div>
+      <div class="sky-night"></div>
       <div class="village"></div>
       <canvas id="snow"></canvas>
       <div class="crystals"></div>
     </div>
     <header class="topbar">
-      <a class="wordmark" href="/"><img src="/art/santa.webp" alt="" />Santa Slot</a>
+      <a class="company" href="/" aria-label="Let’s Tute Secret Santa home">
+        <img src="/art/lets-tute.webp" alt="Let’s Tute" />
+      </a>
 
       <nav class="top-actions">
-        <a class="host" href="/"
+        <a class="host" href="/" aria-label="Back to play" title="Back to play"
           ><svg class="icon back" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 12H4l6-6m-6 6 6 6" /></svg
-          >Back to play</a
+          ><span>Back to play</span></a
         ><button id="a-logout" hidden>Lock desk</button>
+        <button
+          type="button"
+          id="theme"
+          aria-label="Moonlit theme"
+          title="Moonlit theme"
+          aria-pressed="false"
+        >
+          <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.8 14.2A9.2 9.2 0 0 1 9.8 3.1a9.2 9.2 0 1 0 11 11.1Z M17 3v5m-2.5-2.5h5" />
+          </svg>
+          <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+          </svg>
+        </button>
       </nav>
     </header>
     <main class="admin">

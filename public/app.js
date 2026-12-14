@@ -128,6 +128,62 @@
     b.setAttribute('aria-label', Sound.on ? 'Sound on' : 'Sound off');
   }
 
+  // Keep ride starts tied to the identity shown on screen, even across tabs.
+  let game, requestRideAfterLogin = false;
+  const rideDialog = $('#ride');
+  async function openRide() {
+    if (current === 'spin' && spinState !== 'idle') {
+      toast('Finish your spin first.');
+      return;
+    }
+    if ($('#guide').open) $('#guide').close();
+    const token = session.token;
+    const player = view;
+    const go = $('#go');
+    rideDialog.showModal();
+    $('#ride-menu').hidden = false;
+    $('#scoreboard').hidden = true;
+    $('#game-note').textContent = '';
+    $('#best').textContent = '';
+    $('#instructions').textContent = 'Fly through the golden rings to deliver gifts in 30 seconds.';
+    $('.keys', rideDialog).hidden = true;
+    go.disabled = true;
+    go.textContent = 'Loading…';
+    try {
+      game ||= import('/ride.js').then(module => module.setup(rideDialog));
+      const controller = await game;
+      if (!rideDialog.open) return;
+      controller.open({
+        signedIn: !!player,
+        ride: player?.ride,
+        signIn() {
+          requestRideAfterLogin = true;
+          rideDialog.close();
+          ($('#step-name').hidden ? $('#pin') : $('#name-search')).focus();
+          toast('Sign in to unlock your one Sleigh Ride.');
+        },
+        async start() {
+          if (!player || !token || token !== session.token) throw new Error('Sign in again before starting.');
+          const {receipt} = await api('ride-start', {token});
+          if (!receipt) throw new Error('Sleigh Ride is unavailable. Please try again later.');
+          if (token === session.token && view) view.ride = {used:true, score:null};
+          return async score => {
+            const result = await api('ride-finish', {token,receipt,score});
+            if (token === session.token && view) view.ride = result.ride;
+          };
+        }
+      });
+    } catch {
+      game = null;
+      $('#instructions').textContent = 'Couldn’t load the sleigh. Close this window and try again.';
+      go.textContent = 'Unavailable';
+    }
+  }
+  $$('[data-ride]').forEach(b => b.addEventListener('click',openRide));
+  addEventListener('storage', e => {
+    if (e.key === 'santa-token' || e.key === null) location.reload();
+  });
+
   /* ------------------------------------------------- 1. pick your name + PIN */
   let roster = [];   // [{ id, name, claimed }]
   let chosen = null; // the name picked on this screen
@@ -256,6 +312,10 @@
       view = res;
       Sound.pop();
       route();
+      if (requestRideAfterLogin) {
+        requestRideAfterLogin = false;
+        openRide();
+      }
     } catch (ex) {
       if (ex.data && typeof ex.data.claimed === 'boolean' && ex.data.claimed !== chosen.claimed) {
         // Someone set (or the host reset) this name's PIN in the meantime: switch modes.

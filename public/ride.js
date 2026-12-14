@@ -1,4 +1,4 @@
-// Sleigh Ride runs locally. Neither the player's identity nor draw data enters this game.
+// One server-authorized flight per participant, shared by both renderers.
 const laneWidth = 3.65;
 const flight = 30;
 const $ = (id) => document.getElementById(id);
@@ -18,8 +18,15 @@ export async function setup(dialog) {
     scene = await simpleScene(sky);
   }
   let playing, frame, last, remaining, points, lane, x, gates, streak, flash;
-  let best = Number(localStorage.getItem('santa-best')) || 0;
-  const showBest = () => ($('best').textContent = best ? 'Personal best · ' + best + ' gifts' : '');
+  let saveScore,
+    generation = 0;
+  const controls = dialog.querySelector('.keys');
+  const action = (label, fn) => {
+    start.disabled = false;
+    start.textContent = label;
+    start.onclick = fn;
+    start.focus({ preventScroll: true });
+  };
   const score = () => ($('delivered').textContent = '🎁 ' + points + ' delivered');
   function reset() {
     remaining = flight;
@@ -38,39 +45,63 @@ export async function setup(dialog) {
   function randomLane() {
     return Math.floor(Math.random() * 3) - 1;
   }
-  function open() {
-    cancelAnimationFrame(frame);
-    playing = false;
-    reset();
-    $('scoreboard').hidden = true;
+  function showResult(points) {
     menu.hidden = false;
-    start.disabled = false;
-    start.textContent = 'Let’s fly!';
-    $('instructions').textContent = 'Fly through the golden rings to deliver gifts. You’ve got 30 seconds!';
-    showBest();
-    start.focus();
-  }
-  function finish() {
-    playing = false;
-    if (points > best) {
-      best = points;
-      localStorage.setItem('santa-best', String(best));
-    }
-    Sound.jackpot();
-    showBest();
-    menu.hidden = false;
+    controls.hidden = true;
     $('scoreboard').hidden = true;
     note.textContent = '';
     $('instructions').textContent =
-      points +
-      ' gifts delivered! ' +
-      (points >= 20
-        ? 'North Pole legend.'
-        : points >= 10
-          ? 'Santa just approved your leave.'
-          : 'Even Santa needs a practice run.');
-    start.textContent = 'Fly again';
-    start.focus();
+      points == null
+        ? 'Your Sleigh Ride has already been used.'
+        : points +
+          (points === 1 ? ' gift delivered!' : ' gifts delivered!') +
+          (points >= 20
+            ? ' North Pole legend.'
+            : points >= 10
+              ? ' Santa just approved your leave.'
+              : ' Thanks for flying with us!');
+    $('best').textContent = 'One ride per person · Your Secret Santa match is separate.';
+    action('Back to Santa Slot', () => dialog.close());
+  }
+  function open(access) {
+    const version = ++generation;
+    cancelAnimationFrame(frame);
+    playing = false;
+    reset();
+    if (!access.signedIn) {
+      $('best').textContent = 'One ride per person. Sign in with your name and PIN first.';
+      return action('Choose my name', access.signIn);
+    }
+    if (access.ride?.used) return showResult(access.ride.score);
+    controls.hidden = false;
+    $('best').textContent = 'One ride only. Closing or refreshing ends your turn.';
+    action('Start my ride', async () => {
+      start.disabled = true;
+      start.textContent = 'Getting ready…';
+      try {
+        const save = await access.start();
+        if (generation !== version || !dialog.open) return;
+        saveScore = save;
+        begin();
+      } catch (err) {
+        if (generation !== version || !dialog.open) return;
+        if (err.status === 409) return showResult(err.data?.ride?.score);
+        $('instructions').textContent = err.message;
+        action('Go back', () => dialog.close());
+      }
+    });
+  }
+  async function finish() {
+    playing = false;
+    const version = generation;
+    Sound.jackpot();
+    showResult(points);
+    try {
+      await saveScore(points);
+    } catch {
+      if (version === generation)
+        $('best').textContent = 'Your ride ended, but the score could not be saved.';
+    }
   }
   function tick(now) {
     if (!playing || !dialog.open) return;
@@ -108,7 +139,7 @@ export async function setup(dialog) {
     if (!remaining) finish();
     else frame = requestAnimationFrame(tick);
   }
-  start.onclick = () => {
+  function begin() {
     reset();
     playing = true;
     menu.hidden = true;
@@ -118,7 +149,7 @@ export async function setup(dialog) {
     Sound.start();
     last = performance.now();
     frame = requestAnimationFrame(tick);
-  };
+  }
   dialog.addEventListener('keydown', (e) => {
     if (!playing) return;
     const direction = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 }[e.key];
@@ -136,6 +167,7 @@ export async function setup(dialog) {
     if (e.buttons) steer(e);
   };
   dialog.addEventListener('close', () => {
+    generation++;
     playing = false;
     cancelAnimationFrame(frame);
   });

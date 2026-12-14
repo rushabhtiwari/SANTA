@@ -51,11 +51,9 @@
   }
   function draw() {
     if (!assets) return;
-    const [houses, characters] = assets;
-    const red = ctx.createRadialGradient(710, 430, 120, 710, 430, 800);
-    red.addColorStop(0, '#e82a2d');
-    red.addColorStop(1, '#a1001c');
-    ctx.fillStyle = red;
+    const [houses, characters, logo, twilight] = assets;
+    ctx.drawImage(twilight, 0, 0, 1400, 880);
+    ctx.fillStyle = '#51173061';
     ctx.fillRect(0, 0, 1400, 880);
     ctx.fillStyle = '#fff5d7';
     for (let i = 0; i < 144; i++) {
@@ -68,6 +66,11 @@
     }
     ctx.drawImage(houses, 0, 480, 1400, 400);
     ctx.drawImage(characters, 0, 0, characters.width * 0.55, characters.height, 35, 235, 500, 605);
+    ctx.fillStyle = '#fff4df';
+    ctx.beginPath();
+    ctx.roundRect(100, 76, 300, 130, 30);
+    ctx.fill();
+    ctx.drawImage(logo, 128, 98, 244, 85);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     textBlock('Merry Christmas!', 154, 780, 116, 'SIZEpx Lilita', 85, '#fff8df');
@@ -89,7 +92,7 @@
       if (!assets) {
         await document.fonts.ready;
         assets = await Promise.all(
-          ['village', 'duo'].map(async (key) => {
+          ['village', 'duo', 'lets-tute', 'twilight'].map(async (key) => {
             const img = new Image();
             img.src = '/art/' + key + '.webp';
             await img.decode();

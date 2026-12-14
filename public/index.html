@@ -3,24 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#bc001e" />
-    <title>Secret Santa · Santa Slot</title>
+    <meta name="theme-color" content="#76273b" />
+    <title>Secret Santa · Let’s Tute</title>
     <link rel="icon" href="/art/santa.webp" />
     <link rel="preload" href="/art/lilita.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <div class="scenery" aria-hidden="true">
+      <div class="sky-dusk"></div>
+      <div class="sky-night"></div>
       <div class="village"></div>
       <canvas id="snow"></canvas>
       <div class="crystals"></div>
     </div>
     <header class="topbar">
-      <a class="wordmark" href="/"><img src="/art/santa.webp" alt="" />Santa Slot</a>
+      <a class="company" href="/" aria-label="Let’s Tute Secret Santa home">
+        <img src="/art/lets-tute.webp" alt="Let’s Tute" />
+      </a>
 
       <nav class="top-actions" aria-label="Main">
         <span id="whoami" hidden></span>
-        <button id="logout" hidden>Switch name</button>
+        <button id="logout" aria-label="Switch name" title="Switch name" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 4H4v16h7M9 12h12l-4-4m4 4-4 4" /></svg
+          ><span>Switch name</span>
+        </button>
         <button data-ride aria-label="Sleigh Ride" title="Sleigh Ride">
           <svg class="icon play" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -47,6 +56,21 @@
             <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14" /></svg
           ><svg class="icon mute" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="theme"
+          aria-label="Moonlit theme"
+          title="Moonlit theme"
+          aria-pressed="false"
+        >
+          <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.8 14.2A9.2 9.2 0 0 1 9.8 3.1a9.2 9.2 0 1 0 11 11.1Z M17 3v5m-2.5-2.5h5" />
+          </svg>
+          <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
           </svg>
         </button>
       </nav>
@@ -246,8 +270,8 @@
       </ol>
       <button class="btn btn-red close-guide">Got it!</button>
       <p>
-        Just here for a joyride? <button data-ride>Play Sleigh Ride</button> for fun. It won’t change your
-        match.
+        Each participant gets one <button data-ride>Sleigh Ride</button> after signing in. It won’t change
+        your match.
       </p>
     </dialog>
     <dialog id="tag-maker" aria-labelledby="tag-title">
@@ -286,7 +310,7 @@
       <div id="game-note" role="status"></div>
       <div id="ride-menu">
         <h2>Sleigh Ride</h2>
-        <p id="instructions">Fly through the golden rings to deliver gifts. You’ve got 30 seconds!</p>
+        <p id="instructions">Fly through the golden rings to deliver gifts in 30 seconds.</p>
         <p class="keys">Use ← → or tap a lane to steer</p>
         <button id="go" class="btn btn-gold">Let’s fly!</button>
         <div id="best"></div>
