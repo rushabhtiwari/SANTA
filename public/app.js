@@ -108,6 +108,7 @@
 
   function logout() {
     hidePush();
+    clearTimeout(stopTimer);
     clearInterval(captionTimer);
     session.token = '';
     view = null;
@@ -115,18 +116,6 @@
     renderId();
   }
   $('#logout').addEventListener('click', logout);
-
-  $('#sound').addEventListener('click', () => {
-    Sound.setOn(!Sound.on);
-    syncSoundBtn();
-    if (Sound.on) Sound.pop();
-  });
-  function syncSoundBtn() {
-    const b = $('#sound');
-    b.title = Sound.on ? 'Mute sounds' : 'Enable sounds';
-    b.setAttribute('aria-pressed', String(Sound.on));
-    b.setAttribute('aria-label', Sound.on ? 'Sound on' : 'Sound off');
-  }
 
   // Keep ride starts tied to the identity shown on screen, even across tabs.
   let game, requestRideAfterLogin = false;
@@ -476,6 +465,8 @@
   let reels = null;
   let spinState = 'idle';
   let spinStartedAt = 0;
+  let stopTimer;
+  const autoStopMs = 5000;
   let captionTimer = null;
   let reelNames = ['· · ·'];
 
@@ -526,19 +517,34 @@
   }
 
   function resetCabinet() {
+    clearTimeout(stopTimer);
     spinState = 'idle';
     $('#logout').disabled = false;
     $('#cabinet').classList.remove('is-spinning', 'is-win');
     setBtn('Start');
-    $('#spin-caption').textContent = 'Hit Start. Hit Stop when your gut says so.';
+    $('#spin-caption').textContent = 'Auto-stop in 5 seconds, or press Stop early.';
   }
 
   function setBtn(label, mode = 'start', disabled = false) {
     const b = $('#spin-btn');
+    delete b.dataset.countdown;
     b.textContent = label;
     b.classList.toggle('is-stop', mode === 'stop');
     b.disabled = disabled;
-    b.setAttribute('aria-label', mode === 'stop' ? 'Stop the reels' : mode === 'start' ? 'Start the reels' : 'Landing…');
+    b.setAttribute('aria-label', mode === 'stop' ? 'Stop now, or wait 5 seconds for automatic stop' : mode === 'start' ? 'Start the reels' : 'Landing…');
+  }
+
+  function countdown(token) {
+    if (current !== 'spin' || spinState !== 'spinning') return;
+    if (token !== session.token) {
+      Object.values(reels).forEach(r => r.halt());
+      return logout();
+    }
+    const remaining = autoStopMs - (performance.now() - spinStartedAt);
+    if (remaining <= 0) return toggleSpin();
+    const seconds = Math.ceil(remaining / 1000);
+    $('#spin-btn').dataset.countdown = seconds + 's';
+    stopTimer = setTimeout(() => countdown(token), remaining - (seconds - 1) * 1000);
   }
 
   function rotateCaptions() {
@@ -569,11 +575,13 @@
       $('#cabinet').classList.add('is-spinning');
       Object.values(reels).forEach(r => r.spin());
       rotateCaptions();
+      countdown(session.token);
       return;
     }
     if (spinState !== 'spinning') return;
 
     spinState = 'landing';
+    clearTimeout(stopTimer);
     setBtn('…', 'wait', true);
     pullLever();
     Sound.thunk();
@@ -652,7 +660,6 @@
   /* ------------------------------------------------------------------- start */
   async function init() {
     startSnow($('#snow'));
-    syncSoundBtn();
 
     try { hostMemes = ((await api('memes')).memes || []).map(M.mediaFromUrl).filter(Boolean); } catch { /* memes are optional */ }
 

@@ -1,6 +1,6 @@
 # Santa Slot 🎅🎰
 
-A slot-machine Secret Santa for the office. Everyone opens one shared link, finds their name, sets a 4-digit PIN, presses **Start** and **Stop**, and the reels land on their giftee. The host sees every match on the Host desk and downloads them as an Excel sheet. Gift budget: ₹500.
+A slot-machine Secret Santa for the office. Everyone opens one shared link, finds their name, sets a 4-digit PIN, presses **Start**, and the reels land on their giftee. The host sees every match on the Host desk and downloads them as an Excel sheet. Gift budget: ₹500.
 
 Add participants in the Host desk under **People**. To preload a fresh database, set `SANTA_NAMES` to a comma-separated or newline-separated list before first use. Anyone who can open the player site can see the names.
 
@@ -18,7 +18,7 @@ If the site shows "No database connected", step 3 or 5 hasn't happened yet.
 ## Running the game
 
 1. Everyone opens the link, finds their name, and creates a 4-digit PIN. The PIN stops anyone else from spinning as them.
-2. They go straight to the slot machine, press **Start**, then **Stop**, and see their giftee. The result is final: refreshing or logging in again always shows the same giftee.
+2. They go straight to the slot machine, press **Start** and see their giftee. A five-second timer triggers the stop automatically. Press **Stop** to finish sooner. The result is final: refreshing or logging in again always shows the same giftee.
 3. Each match appears on the Host desk right away. Watch the **joined** and **spun** counters.
 4. When everyone has spun, the Host desk says **All matched** and **Download Excel** gives you the final sheet: **Matches** (each Secret Santa and who they gift to) and **Status** (who joined and who has spun).
 
@@ -32,7 +32,7 @@ The draw is open from the start. If you'd rather everyone spins together at a se
 - Once someone is picked, they're out of the hat: nobody can be anyone else's giftee too.
 - Once you've spun, you're out of the spinning: no second spins, no re-rolls.
 - Picks don't have to be pairs. If A gets B, B can still get C.
-- The pick is made on the server with `crypto.randomInt`, a cryptographically secure random number generator, at the moment you press Stop. It doesn't depend on when you press it, and nobody can choose their giftee from their browser. After Stop, the reels also wait and coast for a random time before landing.
+- The pick is made on the server with `crypto.randomInt`, a cryptographically secure random number generator, when the countdown ends or you press Stop. It doesn't depend on when you press it, and nobody can choose their giftee from their browser. After Stop, the reels also wait and coast for a random time before landing.
 - Draws are locked one at a time in the database, so even if all 32 people press Stop in the same second, two people can never get the same giftee.
 - One safeguard: when only two people are left to spin and the other one is still in the hat, they get each other's name, so the last person is never stuck with only their own name.
 
@@ -40,6 +40,7 @@ These rules were tested by simulating 120 full games of 32 people all pressing S
 
 ## Christmas extras
 
+- Santa flies in on the name screen. Instrumental Jingle Bells and Deck the Halls play on the player screens and Host desk. If your browser blocks autoplay, tap the music note or interact with the page to start playback. The speaker button mutes the music and game sounds until the next page load. The entrance does not use a ride.
 - **Sleigh Ride** opens from the gamepad or by tapping Santa's sleigh. Preview it for free, then sign in and choose **Start my ride**. Each participant has one 30-second flight. Steer with the arrow keys, A and D, or tap one of three lanes to deliver presents through golden rings.
 - Starting consumes the ride, including if you leave early. The server records the attempt across devices and saves a completed score. A PIN reset or clearing matches keeps the ride used. A new participant record gets a fresh ride. The ride and its score have no effect on the gift draw.
 - The moon button switches between cranberry dusk and moonlight on the player site and Host desk. This preference is saved in the browser.

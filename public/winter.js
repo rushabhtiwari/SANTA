@@ -51,7 +51,7 @@
 
   // A trail of gold dust extending behind the runners.
   const tail = h('canvas', { width: 700, height: 440, class: 'tail', 'aria-hidden': true });
-  hero.append(tail);
+  $('.flight').append(tail);
   const ctx = tail.getContext('2d');
   const dust = Array.from({ length: 270 }, () => ({
     x: Math.random(),

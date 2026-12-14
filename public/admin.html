@@ -22,6 +22,7 @@
     <header class="topbar">
       <a class="company" href="/" aria-label="Let’s Tute Secret Santa home">
         <img src="/art/lets-tute.webp" alt="Let’s Tute" />
+        <span class="holly" aria-hidden="true"></span>
       </a>
 
       <nav class="top-actions">
@@ -29,7 +30,23 @@
           ><svg class="icon back" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 12H4l6-6m-6 6 6 6" /></svg
           ><span>Back to play</span></a
-        ><button id="a-logout" hidden>Lock desk</button>
+        ><button id="a-logout" hidden aria-label="Lock desk" title="Lock desk">
+          <svg class="icon lock" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="11" rx="2" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
+          </svg><span>Lock desk</span>
+        </button>
+        <button type="button" id="sound" aria-pressed="false" aria-label="Play Christmas music and sounds">
+          <svg class="icon music-note" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 17V6l11-3v11M9 10l11-3"/>
+            <ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>
+          </svg>
+          <svg class="icon sound" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14" /></svg
+          ><svg class="icon mute" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" />
+          </svg>
+        </button>
         <button
           type="button"
           id="theme"
@@ -178,6 +195,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="/memes.js"></script>
     <script src="/fx.js"></script>
+    <script src="/carols.js"></script>
     <script>
       FX.startSnow(document.querySelector('#snow'));
     </script>

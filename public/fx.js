@@ -86,18 +86,20 @@
 
   /* ---------- synthesized sounds ---------- */
   const Sound = {
-    on: localStorage.getItem('santa-sound') !== 'off',
+    // Each visit starts with music enabled. Mute lasts until the page is reloaded.
+    on: true,
     ctx: null,
     lastTick: 0,
-    ensure() {
+    ensure(resume = true) {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) this.ctx = new AC();
       }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (resume && this.ctx && ['suspended', 'interrupted'].includes(this.ctx.state))
+        this.ctx.resume().catch(() => {});
       return this.ctx;
     },
-    setOn(v) { this.on = v; localStorage.setItem('santa-sound', v ? 'on' : 'off'); },
+    setOn(v) { this.on = v; },
     tone(freq, dur, { type = 'sine', gain = 0.12, when = 0 } = {}) {
       if (!this.on) return;
       const c = this.ensure(); if (!c) return;

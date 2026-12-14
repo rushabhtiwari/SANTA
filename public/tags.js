@@ -23,6 +23,35 @@
     draw();
     FX.Sound.pop();
   }
+  // The tag is also the printable PNG. Draw the same ornament assets as the
+  // header here so the cap, stitching and holly travel with the download.
+  function drawLogo({ wordmark, cap, holly }) {
+    ctx.save();
+    ctx.translate(100, 76);
+    const paper = ctx.createLinearGradient(0, 0, 280, 130);
+    paper.addColorStop(0, '#fff9ec');
+    paper.addColorStop(1, '#ffeacb');
+    ctx.fillStyle = paper;
+    ctx.shadowColor = '#e3b67f';
+    ctx.shadowOffsetY = 5;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 300, 130, 30);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = '#b4785577';
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 284, 114, 23);
+    ctx.stroke();
+    ctx.drawImage(wordmark, 28, 22, 244, 85);
+    ctx.shadowOffsetY = 4;
+    ctx.shadowBlur = 4;
+    ctx.shadowColor = '#53211555';
+    ctx.drawImage(cap, 232, -32, 116, 89);
+    ctx.drawImage(holly, -24, 86, 72, 64);
+    ctx.restore();
+  }
   function textBlock(text, y, width, maxHeight, font, size, color) {
     // Wrap long names, unbroken words and text in scripts without spaces.
     const chars =
@@ -51,7 +80,7 @@
   }
   function draw() {
     if (!assets) return;
-    const [houses, characters, logo, twilight] = assets;
+    const { houses, characters, twilight } = assets;
     ctx.drawImage(twilight, 0, 0, 1400, 880);
     ctx.fillStyle = '#51173061';
     ctx.fillRect(0, 0, 1400, 880);
@@ -66,11 +95,7 @@
     }
     ctx.drawImage(houses, 0, 480, 1400, 400);
     ctx.drawImage(characters, 0, 0, characters.width * 0.55, characters.height, 35, 235, 500, 605);
-    ctx.fillStyle = '#fff4df';
-    ctx.beginPath();
-    ctx.roundRect(100, 76, 300, 130, 30);
-    ctx.fill();
-    ctx.drawImage(logo, 128, 98, 244, 85);
+    drawLogo(assets);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     textBlock('Merry Christmas!', 154, 780, 116, 'SIZEpx Lilita', 85, '#fff8df');
@@ -91,13 +116,23 @@
     try {
       if (!assets) {
         await document.fonts.ready;
-        assets = await Promise.all(
-          ['village', 'duo', 'lets-tute', 'twilight'].map(async (key) => {
-            const img = new Image();
-            img.src = '/art/' + key + '.webp';
-            await img.decode();
-            return img;
-          }),
+        const art = {
+          houses: 'village.webp',
+          characters: 'duo.webp',
+          twilight: 'twilight.webp',
+          wordmark: 'lets-tute.webp',
+          cap: 'winter-cap.svg',
+          holly: 'holly-sprig.svg',
+        };
+        assets = Object.fromEntries(
+          await Promise.all(
+            Object.entries(art).map(async ([name, file]) => {
+              const img = new Image();
+              img.src = '/art/' + file;
+              await img.decode();
+              return [name, img];
+            }),
+          ),
         );
       }
       if (!maker.open) return;

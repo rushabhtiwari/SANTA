@@ -44,3 +44,9 @@ Precise brand logo recolor. Reproduce the provided Let’s tute logo exactly as 
 ### public/art/twilight.webp
 
 Create a background matte painting, very wide landscape 16:9, a peaceful storybook Christmas Eve sky. For a festive 3D website with additional characters placed later. Empty softly graded sky takes up the upper 80 percent of the entire image. Top of sky calming DARK muted mulled wine burgundy transitioning into velvet cranberry Christmas red, gentle dusky faded warm red and muted rose pink at the low horizon with a warm soft peach glow in the far distance. Desaturated twilight. In the BOTTOM 20 percent only, layers of low snowy hills and distant snow-covered pine forest and distant snowy alpine mountains, blue lavender shadows, beautiful winter air haze, tiny warm lights in a valley at bottom, no large objects. Keep the horizon very low, empty in center. A few tiny sparkling stars scattered across sky. Softest hints of dreamy diffuse wispy clouds along the far edges. Understated, magical, premium cinematic Christmas movie background, soothing like a calm winter dusk, soft film grain. NO harsh pure reds, no bright lights, no moon, no sun, no large snowflakes, no people, no Santa, no large houses, no foreground trees, no text or graphics, no signage.
+
+## Sleigh entrance and soundtrack
+
+The animated sleigh in `public/sleigh-model.js` uses the original `sleigh.webp` on a Three.js depth mesh with a skeleton for the characters and harness. The same artwork is displayed directly for reduced motion and browsers without WebGL 2. The cap and holly are separate SVG ornaments layered around the company wordmark.
+
+`public/carols.js` plays an instrumental Web Audio arrangement of Jingle Bells and Deck the Halls.

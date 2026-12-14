@@ -21,6 +21,7 @@
     <header class="topbar">
       <a class="company" href="/" aria-label="Let’s Tute Secret Santa home">
         <img src="/art/lets-tute.webp" alt="Let’s Tute" />
+        <span class="holly" aria-hidden="true"></span>
       </a>
 
       <nav class="top-actions" aria-label="Main">
@@ -52,6 +53,10 @@
           ><span>Host desk</span></a
         >
         <button id="sound" aria-pressed="true" aria-label="Sound">
+          <svg class="icon music-note" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 17V6l11-3v11M9 10l11-3"/>
+            <ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>
+          </svg>
           <svg class="icon sound" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14" /></svg
           ><svg class="icon mute" viewBox="0 0 24 24" aria-hidden="true">
@@ -87,7 +92,9 @@
             aria-label="Play Santa’s Sleigh Ride"
             title="Take the sleigh for a spin!"
           >
-            <img src="/art/sleigh.webp" alt="Santa waving from his flying sleigh" fetchpriority="high" />
+            <span class="flight" aria-hidden="true">
+              <img src="/art/sleigh.webp" alt="" fetchpriority="high" />
+            </span>
           </button>
         </div>
         <div class="ticket" id="ticket">
@@ -203,7 +210,7 @@
           <div class="cab-row"><span class="led" id="led"></span></div>
           <button class="spin-btn" id="spin-btn" type="button">Start</button>
           <p class="spin-caption" id="spin-caption" aria-live="polite">
-            Hit Start. Hit Stop when your gut says so.
+            Stops automatically in 5 seconds. Press Stop to finish sooner.
           </p>
           <button class="lever" id="lever" type="button" tabindex="-1" aria-hidden="true">
             <span class="lever-arm"><span class="knob"></span></span><span class="lever-mount"></span>
@@ -261,7 +268,7 @@
           PIN.
         </li>
         <li>
-          <b>Spin the reels</b>Press Start, then Stop to meet your giftee. One spin each. You can’t draw
+          <b>Spin the reels</b>Press Start. The reels stop automatically after 5 seconds, or you can press Stop early. One spin each. You can’t draw
           yourself.
         </li>
         <li>
@@ -326,9 +333,11 @@
     <canvas id="confetti" aria-hidden="true"></canvas>
 
     <script src="/fx.js"></script>
+    <script src="/carols.js"></script>
     <script src="/memes.js"></script>
     <script src="/tags.js"></script>
     <script src="/winter.js"></script>
+    <script type="module" src="/arrival.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

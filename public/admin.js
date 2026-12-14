@@ -48,7 +48,7 @@
     '🎅 Secret Santa is LIVE!\n\n' +
     `1. Open ${location.origin}\n` +
     '2. Find your name and set a 4-digit PIN (don’t forget it!)\n' +
-    '3. Hit Start… then Stop 🎰 and meet your giftee\n' +
+    '3. Hit Start 🎰 and meet your giftee. Wait 5 seconds or press Stop early.\n' +
     '4. Gift budget: ₹500\n\n' +
     'Kisi ko bataana mat 🤫';
 

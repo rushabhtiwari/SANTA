@@ -324,6 +324,37 @@ h2[tabindex] {
   width: clamp(105px, 8.5vw, 132px);
   display: block;
 }
+.company::before,
+.company img + .holly {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 2px 2px #53211545);
+}
+.company::before {
+  width: 40%;
+  aspect-ratio: 116/89;
+  top: max(-16px, calc(33px - var(--header) * .5));
+  right: -17%;
+  background: url('/art/winter-cap.svg') center / contain no-repeat;
+  transform-origin: left center;
+  transition: rotate .35s;
+}
+.company:hover::before {
+  rotate: -7deg;
+}
+.company img + .holly {
+  width: 24%;
+  aspect-ratio: 84/74;
+  bottom: -15%;
+  left: -8%;
+  background: url('/art/holly-sprig.svg') center / contain no-repeat;
+}
+@media(max-width:740px) {
+  .company::before { right: -13%; top: -7px; width: 36%; }
+  .company img + .holly { left: -5%; }
+}
 .company:hover {
   transform: translateY(-2px);
 }
@@ -357,9 +388,16 @@ h2[tabindex] {
   padding: 0;
   margin-left: -12px;
 }
+#sound:not(.waiting) .music-note,
+#sound.waiting .mute,
 #sound[aria-pressed='true'] .mute,
 #sound[aria-pressed='false'] .sound {
   display: none;
+}
+#sound.waiting {
+  background: #fff2cd;
+  color: #902637;
+  box-shadow: 0 0 16px #ffc86835;
 }
 #whoami {
   max-width: 16vw;
@@ -416,7 +454,24 @@ h2[tabindex] {
   filter: drop-shadow(0 13px 9px #8000146b);
   transform: rotateY(var(--tilt, 0deg));
 }
-.sleigh img {
+.flight {
+  display: block;
+  position: relative;
+  aspect-ratio: 3 / 2;
+  pointer-events: none;
+  isolation: isolate;
+}
+.flight > canvas:not(.tail) {
+  position: absolute;
+  left: -12.5%;
+  top: -12.5%;
+  width: 125%;
+  height: 125%;
+}
+.flight.has-model img {
+  visibility: hidden;
+}
+.flight:not(.has-model) img {
   animation: fly 5.6s ease-in-out infinite;
   transition: scale 0.32s;
 }
@@ -2022,9 +2077,9 @@ body {
 }
 @media (max-width: 740px) {
   .tail {
-    width: 32%;
-    right: 36%;
-    bottom: -12%;
+    width: 60%;
+    right: 70%;
+    bottom: 1%;
   }
   .crystals svg {
     max-width: 6vw;
@@ -2121,6 +2176,17 @@ body {
 .cabinet .spin-btn.is-stop {
   background: radial-gradient(circle at 35% 30%, #d96b60, #b43244 56%, #8a2634);
   color: white;
+}
+.spin-btn.is-stop::after {
+  content: attr(data-countdown);
+  display: block;
+  font: 850 16px/1 Nunito, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.spin-btn.is-stop {
+  align-content: center;
+  gap: 2px;
 }
 .cabinet.is-win {
   animation: celebrate 0.7s ease;
