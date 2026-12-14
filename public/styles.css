@@ -42,6 +42,7 @@
 }
 body {
   margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   min-height: 100svh;
   font:
     650 16px/1.4 Nunito,
@@ -212,26 +213,11 @@ h2[tabindex] {
   }
 }
 @media (max-width: 420px) {
-  .topbar .top-actions {
-    gap: 4px;
-  }
-  .topbar .top-actions :is(#theme, #sound, #logout, .host) {
-    min-width: 32px;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-  }
-  .topbar:has(#logout:not([hidden])) .company img {
-    width: 74px;
-  }
   .topbar:has(#logout:not([hidden])) .company {
-    padding: 9px 12px;
+    padding-block: 9px;
   }
 }
 @media (max-width: 355px) {
-  .topbar .top-actions {
-    gap: 2px;
-  }
   .topbar:has(#logout:not([hidden])) #how {
     display: none;
   }
@@ -384,6 +370,7 @@ h2[tabindex] {
   transform: translateY(-2px);
 }
 #sound {
+  position: relative;
   width: 44px;
   padding: 0;
   margin-left: -12px;
@@ -398,6 +385,22 @@ h2[tabindex] {
   background: #fff2cd;
   color: #902637;
   box-shadow: 0 0 16px #ffc86835;
+}
+#sound.waiting::after {
+  content: 'Play music';
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  translate: -50% 0;
+  color: #ffe6ae;
+  font: 850 12px/1.2 Nunito, sans-serif;
+  text-shadow: 0 1px 3px #3d0c1f;
+}
+@media (pointer: coarse) {
+  #sound.waiting::after {
+    content: 'Tap for music';
+    font-size: 11px;
+  }
 }
 #whoami {
   max-width: 16vw;
@@ -421,7 +424,7 @@ h2[tabindex] {
   }
 }
 .screen-id {
-  min-height: calc(100svh - var(--header));
+  min-height: calc(100svh - var(--header) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: 1.14fr 1fr;
   align-items: center;
@@ -1300,7 +1303,7 @@ textarea:focus {
 .push {
   position: fixed;
   z-index: 90;
-  top: 14px;
+  top: calc(14px + env(safe-area-inset-top));
   left: 50%;
   width: min(420px, calc(100% - 24px));
   display: grid;
@@ -1556,7 +1559,7 @@ td code {
 }
 #screen-spin,
 #screen-reveal {
-  min-height: calc(100svh - var(--header));
+  min-height: calc(100svh - var(--header) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   display: grid;
   align-content: center;
   padding: 35px 0 max(85px, 12svh);
@@ -1747,6 +1750,8 @@ dialog::backdrop {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  justify-content: safe center;
+  overflow-y: auto;
   background: linear-gradient(#11062866, #180724bf 50%, #14072826);
   text-shadow: 0 2px 9px #0e0727;
 }
@@ -2415,4 +2420,169 @@ body {
   .glint {
     display: none;
   }
+}
+
+/* Keep the header controls easy to tap without squeezing the company mark. */
+@media (max-width: 740px) {
+  .topbar .top-actions > :is(button, a) {
+    --tap: clamp(36px, 10.3vw, 44px);
+    min-width: var(--tap);
+    height: var(--tap);
+    width: var(--tap);
+    padding: 0;
+    touch-action: manipulation;
+  }
+  .topbar .top-actions {
+    gap: clamp(1px, 6vw - 20px, 7px);
+  }
+  .topbar:has(#logout:not([hidden])) .company img {
+    width: clamp(62px, 19vw, 90px);
+  }
+  .topbar:has(#logout:not([hidden])) .company {
+    padding-inline: 9px;
+  }
+  dialog {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+    overscroll-behavior: contain;
+  }
+  .btn, .close, .link-btn, .spin-btn, .name-opt {
+    touch-action: manipulation;
+  }
+  .close { width: 44px; height: 44px; }
+  input, textarea { font-size: max(16px, 1em); }
+  .name-opt { line-height: 1.15; }
+  .pin-hello { margin: 0 0 14px; }
+  .pin-input { display: block; margin: 6px auto 12px; }
+  .pin-help { font-size: 14px; margin: 0 auto 14px; }
+  #pin-back { margin: 8px 0 -4px; min-height: 44px; }
+  #ticket input { scroll-margin-top: 36px; }
+  #ride-menu h2 { font-size: clamp(34px, 11vw, 46px); }
+  #ride-menu p { font-size: 17px; }
+  #go { font-size: 22px; padding: 12px 24px; }
+  #scoreboard { font-size: 14px; gap: 4px; }
+  #scoreboard span { padding-inline: 9px; }
+}
+@media (max-width: 500px) and (max-height: 690px) {
+  .screen-id { padding-bottom: 20px; gap: 38px; }
+  .screen-id:has(#step-pin:not([hidden])) .hero {
+    width: min(76%, 35svh);
+    min-height: 0;
+  }
+  .ticket { padding-block: 32px 18px; }
+  .ticket:after { width: 88px; }
+  .pin-hello { font-size: 25px; margin-bottom: 6px; }
+  .pin-input { height: 44px; margin: 3px auto 7px; }
+  .pin-help { margin-bottom: 9px; font-size: 13px; }
+  #pin-btn { padding-block: 11px; }
+  #screen-spin { padding: 8px 0 30px; }
+  .cabinet { margin-top: 0; padding-top: 10px; }
+  .sign { margin: 6px auto 12px; font-size: 31px; }
+  .bulbs span { width: 9px; height: 9px; }
+  .reel { --h: clamp(42px, 7.6svh, 52px); }
+  .cab-row { margin: 10px 0 0; }
+  .led { font-size: 16px; }
+  .spin-btn { width: 86px; height: 86px; font-size: 24px; margin-top: 14px; }
+  .spin-caption { margin: 16px 0 6px; font-size: 14px; }
+  .cabinet-base { height: 17px; }
+  #screen-reveal { padding: 38px 0 26px; }
+  .reveal-kicker { font-size: 17px; margin: 0 0 5px; }
+  .giftee { font-size: 28px; margin-bottom: 14px; }
+  .reaction .m-gif { width: 70px; }
+  .reveal-foot p { margin: 14px 0; font-size: 14px; }
+}
+
+/* On a sideways phone, put the spin control alongside the reels. */
+@media (orientation: landscape) and (max-height: 510px) and (max-width: 1024px) {
+  :root { --header: 58px; }
+  .topbar { width: 94%; }
+  .topbar .company { padding: 6px 12px; border-radius: 12px; }
+  .topbar .company img { width: 78px; }
+  .topbar .top-actions > :is(button, a) { padding: 0; width: 40px; height: 40px; }
+  .top-actions button span, .top-actions .host span, #whoami { display: none; }
+  #logout .icon { display: block; }
+  #sound, #theme { margin-left: 0; }
+  .screen-id {
+    display: grid;
+    width: min(95%, 820px);
+    grid-template-columns: 0.85fr 1.15fr;
+    gap: 3vw;
+    padding: 24px 0 18px;
+  }
+  .hero { display: block; width: min(100%, 56svh); min-height: 0; margin: auto; }
+  .hero-title { width: 82%; margin: 0 auto; translate: none; }
+  .sleigh { width: 97%; margin: auto; translate: none; }
+  .ticket { width: 100%; padding: 24px 23px 16px; border-radius: 24px; }
+  .ticket:before { inset: 7px; border-radius: 18px; }
+  .ticket:after { width: 68px; }
+  #step-name > .ticket-label, .pin-hello { font-size: 24px; margin: 0; }
+  .stats { margin: 4px auto 6px; font-size: 13px; }
+  .name-search { height: 44px; font-size: 16px; }
+  .name-list { --row: 44px; height: calc(2 * var(--row)); margin-top: 4px; }
+  .name-opt { font-size: 15px; gap: 7px; }
+  .fineprint { font-size: 12px; margin-top: 7px; }
+  #step-pin .ticket-label { display: block; font-size: clamp(12px, 1.85vw, 15px); }
+  .pin-input { height: 40px; margin: 2px auto 4px; font-size: 21px; }
+  #step-pin:has(#pin2-wrap:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  #step-pin > :is(.pin-hello, .pin-help, .field-error, button) { grid-column: 1 / -1; }
+  #step-pin #pin2-wrap { grid-column: 2; grid-row: 2 / 4; }
+  #step-pin:has(#pin2-wrap:not([hidden])) .pin-input { width: 100%; max-width: 175px; }
+  .pin-help { font-size: 13px; margin: 2px auto 6px; }
+  #pin-btn { padding-block: 10px; }
+  #pin-back { margin: 8px 0 0; font-size: 14px; min-height: 26px; }
+  #screen-spin { padding: 9px 0 26px; }
+  .cabinet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 32%;
+    grid-template-areas: 'lights lights' 'title status' 'reels spin' 'reels caption' 'base base';
+    align-items: center;
+    gap: 6px 12px;
+    margin: auto;
+    padding: 10px 14px 0;
+  }
+  .bulbs { grid-area: lights; }
+  .bulbs span { height: 9px; width: 9px; }
+  .sign { grid-area: title; font-size: 29px; margin: 0 0 4px; }
+  .cab-row { grid-area: status; margin: 0; }
+  .led { font-size: 14px; padding: 5px 7px; }
+  .window { grid-area: reels; grid-template-columns: 42px 1fr 42px; gap: 5px; padding: 5px; }
+  .reel { --h: clamp(38px, 12svh, 54px); }
+  .reel-main .reel-item { font-size: 15px; }
+  .spin-btn { grid-area: spin; width: 80px; height: 80px; margin: 5px auto 10px; font-size: 23px; }
+  .spin-caption { grid-area: caption; margin: 0; font-size: 13px; line-height: 1.2; }
+  .cabinet-base { grid-area: base; margin: 2px -14px 0; height: 16px; }
+  .lever { display: none; }
+  #screen-reveal { padding: 25px 0 20px; }
+  .reveal-ticket { display: grid; grid-template-columns: 1fr 41%; gap: 6px 12px; align-items: center; }
+  .reveal-kicker { margin: 0; font-size: 16px; }
+  .giftee { font-size: 26px; margin: 0; }
+  .reaction { grid-column: 2; grid-row: 1 / 4; }
+  .reaction .m-gif { width: 64px; }
+  .reaction .m-big { font-size: 17px; }
+  .reaction .m-small, .reveal-foot p { font-size: 13px; }
+  .reveal-foot p { margin: 4px 0 10px; }
+  .reveal-buttons { gap: 7px; }
+  .reveal-buttons .btn { font-size: 14px; padding: 12px 10px; }
+  .reveal-buttons .icon { display: none; }
+  #ride-menu { padding: 12px 44px; }
+  #ride-menu h2 { font-size: 33px; }
+  #ride-menu p { font-size: 16px; margin: 12px auto 6px; }
+  #ride-menu .keys { margin: 0 auto 10px; font-size: 14px; }
+  #go { font-size: 20px; padding: 10px 22px; }
+  #best { margin-top: 10px; font-size: 14px; }
+}
+@media (orientation: landscape) and (max-height: 355px) and (max-width: 1024px) {
+  .screen-id { padding: 16px 0 12px; }
+  .ticket { padding-block: 17px 12px; }
+  .ticket:after { width: 50px; }
+  .fineprint { margin-top: 3px; }
+  .name-list { --row: 41px; }
+  #pin-back { margin-top: 4px; }
+  #screen-spin { padding-block: 5px 22px; }
+}
+@media (orientation: landscape) and (min-height: 395px) and (max-height: 510px) and (max-width: 1024px) {
+  .name-list { height: calc(3 * var(--row)); }
 }

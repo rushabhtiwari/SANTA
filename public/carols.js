@@ -3,6 +3,7 @@
 (() => {
   const { Sound } = window.FX;
   const control = document.querySelector('#sound');
+  const track = document.querySelector('#carols');
   const notes = {
     F: [41, 53, 57, 60],
     C: [36, 52, 55, 60],
@@ -75,8 +76,7 @@
     limiter,
     next,
     beat = 0,
-    timer,
-    pending = false;
+    timer;
   function note(midi, at, seconds, peak, attack, sustain = false, ratio = 1) {
     const tone = ctx.createOscillator(),
       volume = ctx.createGain();
@@ -126,20 +126,15 @@
       next += interval;
     }
   }
-  function start(explicit = false, gesture = true) {
+  function startSynth() {
     if (!Sound.on || document.hidden) return;
-    ctx = Sound.ensure(gesture);
+    ctx = Sound.ensure();
     if (!ctx) return;
-    if (ctx.state !== 'running') {
-      pending = true;
-      ctx.onstatechange = () => {
-        if (ctx.state === 'running' && Sound.on && !document.hidden) start(explicit);
-      };
-      return;
-    }
-    if (music) return;
-    const replay = pending && explicit && document.body.dataset.screen === 'id';
-    pending = false;
+    ctx.onstatechange = () => {
+      if (ctx.state === 'running' && !music) startSynth();
+      sync();
+    };
+    if (ctx.state !== 'running' || music) return;
     music = ctx.createGain();
     music.gain.value = 0;
     limiter = ctx.createDynamicsCompressor();
@@ -159,50 +154,83 @@
     music.gain.setTargetAtTime(musicLevel, ctx.currentTime, 0.07);
     schedule();
     timer = setInterval(schedule, 100);
-    if (replay) document.dispatchEvent(new Event('santa-arrival'));
     sync();
   }
   function silence() {
+    track.pause();
     if (!music) return;
     clearInterval(timer);
     for (const bus of [music, echo, limiter]) bus.disconnect();
     music = echo = limiter = null;
   }
+  // Use a single native player across all screens. A blocked play() needs a
+  // gesture, while an unavailable recording needs the local score instead.
+  let useScore = false;
+  function playing() {
+    return useScore ? !!music && ctx.state === 'running' : !track.paused;
+  }
   function sync() {
-    const active = !!music && Sound.on;
+    const active = playing() && Sound.on;
     const label = active ? 'Mute music and sounds' : 'Play Christmas music and sounds';
     control.setAttribute('aria-pressed', String(active));
     control.setAttribute('aria-label', label);
     control.title = label;
     control.classList.toggle('waiting', !active && Sound.on);
   }
-  // Some browsers unlock audio on pointer-down, before the click is delivered.
-  let request;
-  control.addEventListener('pointerdown', () => {
-    request = !music;
+  function fallback() {
+    if (useScore) return;
+    useScore = true;
+    track.autoplay = false;
+    track.pause();
+    startSynth();
+    sync();
+  }
+  function start() {
+    if (!Sound.on || document.hidden || playing()) return;
+    if (useScore) return startSynth();
+    if (track.error) return fallback();
+    track.play().catch(error => {
+      if (error.name === 'NotSupportedError') fallback();
+      else sync();
+    });
+  }
+  track.addEventListener('error', fallback);
+  track.addEventListener('playing', () => {
+    if (!Sound.on || useScore || document.hidden) track.pause();
+    sync();
   });
-  control.addEventListener('pointercancel', () => {
-    request = undefined;
+  track.addEventListener('pause', sync);
+  track.addEventListener('ended', start);
+  // WebKit can rewind a loop to zero and leave the media paused without 'ended'.
+  track.addEventListener('seeked', () => {
+    if (track.currentTime === 0 && track.paused) start();
   });
-  control.addEventListener('click', (e) => {
-    Sound.setOn(e.detail && request !== undefined ? request : !music);
-    request = undefined;
-    if (Sound.on) start(true);
-    else silence();
+  control.addEventListener('click', () => {
+    const replay = control.classList.contains('waiting') && document.body.dataset.screen === 'id';
+    Sound.setOn(!playing());
+    if (Sound.on) start();
+    else {
+      track.autoplay = false;
+      silence();
+    }
+    if (replay) document.dispatchEvent(new Event('santa-arrival'));
     sync();
   });
   function unlock(e) {
-    if (e.target.closest?.('#sound') || !Sound.on || (music && ctx.state === 'running')) return;
-    start(false);
+    if (e.target.closest?.('#sound') || !Sound.on || playing()) return;
+    start();
   }
-  for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  for (const event of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) {
     document.addEventListener(event, unlock, { capture: true, passive: true });
   }
+  window.addEventListener('pageshow', start);
+  window.addEventListener('focus', start);
+  window.addEventListener('pagehide', silence);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) silence();
-    else start(false, false);
+    else start();
     sync();
   });
+  start();
   sync();
-  start(false, false);
 })();

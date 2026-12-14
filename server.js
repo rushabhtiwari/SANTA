@@ -50,6 +50,7 @@ const MIME = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
+  '.mp3': 'audio/mpeg',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
@@ -68,7 +69,7 @@ function readBody(req) {
   });
 }
 
-function serveStatic(res, pathname) {
+function serveStatic(req, res, pathname) {
   let rel = pathname === '/' ? '/index.html' : pathname;
   if (!path.extname(rel)) rel += '.html'; // /admin -> admin.html, like Vercel's cleanUrls
   try { rel = decodeURIComponent(rel); } catch { res.writeHead(400); return res.end('Bad path'); }
@@ -76,7 +77,29 @@ function serveStatic(res, pathname) {
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(404); return res.end('Not found'); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    const headers = {
+      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+      'Content-Length': buf.length,
+    };
+    // Mobile media players probe and seek the track using byte ranges.
+    if (path.extname(file) === '.mp3') {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range && (range[1] || range[2])) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, buf.length - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), buf.length - 1) : buf.length - 1;
+        if (start > end) {
+          res.writeHead(416, { 'Content-Range': 'bytes */' + buf.length });
+          return res.end();
+        }
+        headers['Content-Range'] = `bytes ${start}-${end}/${buf.length}`;
+        headers['Content-Length'] = end - start + 1;
+        res.writeHead(206, headers);
+        return res.end(buf.subarray(start, end + 1));
+      }
+    }
+    res.writeHead(200, headers);
     res.end(buf);
   });
 }
@@ -95,7 +118,7 @@ const server = http.createServer(async (req, res) => {
     return res.end(out.body);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
-  serveStatic(res, url.pathname);
+  serveStatic(req, res, url.pathname);
 });
 
 server.listen(PORT, () => {

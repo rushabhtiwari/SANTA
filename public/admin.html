@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#76273b" />
     <title>Host desk · Let’s Tute</title>
@@ -64,6 +64,9 @@
         </button>
       </nav>
     </header>
+    <audio id="carols" src="/art/carols.mp3" autoplay loop preload="auto"></audio>
+    <script src="/fx.js"></script>
+    <script src="/carols.js"></script>
     <main class="admin">
       <section id="a-login" class="panel login ticket" hidden>
         <h1 class="title">Host desk</h1>
@@ -194,8 +197,6 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="/memes.js"></script>
-    <script src="/fx.js"></script>
-    <script src="/carols.js"></script>
     <script>
       FX.startSnow(document.querySelector('#snow'));
     </script>

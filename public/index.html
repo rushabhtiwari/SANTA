@@ -52,7 +52,7 @@
             /></svg
           ><span>Host desk</span></a
         >
-        <button id="sound" aria-pressed="true" aria-label="Sound">
+        <button type="button" id="sound" aria-pressed="false" aria-label="Play Christmas music and sounds">
           <svg class="icon music-note" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 17V6l11-3v11M9 10l11-3"/>
             <ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>
@@ -80,6 +80,9 @@
         </button>
       </nav>
     </header>
+    <audio id="carols" src="/art/carols.mp3" autoplay loop preload="auto"></audio>
+    <script src="/fx.js"></script>
+    <script src="/carols.js"></script>
     <main class="stage">
       <section id="screen-id" class="screen screen-id" hidden>
         <div class="hero">
@@ -120,6 +123,7 @@
                 <path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6" /></svg
               ><input
                 id="name-search"
+                enterkeyhint="search"
                 class="name-search"
                 type="search"
                 placeholder="Search your name…"
@@ -140,6 +144,7 @@
             <label for="pin" class="ticket-label" id="pin-label">Create a 4-digit PIN</label>
             <input
               id="pin"
+                enterkeyhint="next"
               class="pin-input"
               type="password"
               inputmode="numeric"
@@ -152,6 +157,7 @@
               <label for="pin2" class="ticket-label">Type it again</label>
               <input
                 id="pin2"
+                  enterkeyhint="go"
                 class="pin-input"
                 type="password"
                 inputmode="numeric"
@@ -332,8 +338,6 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <canvas id="confetti" aria-hidden="true"></canvas>
 
-    <script src="/fx.js"></script>
-    <script src="/carols.js"></script>
     <script src="/memes.js"></script>
     <script src="/tags.js"></script>
     <script src="/winter.js"></script>

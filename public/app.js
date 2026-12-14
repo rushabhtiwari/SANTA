@@ -231,6 +231,17 @@
   }
 
   $('#name-search').addEventListener('input', renderNameList);
+  // The phone keyboard can shrink the visible viewport without resizing the page.
+  function keepFieldVisible() {
+    const viewport = window.visualViewport;
+    const field = document.activeElement;
+    if (!viewport || viewport.scale !== 1 || innerHeight - viewport.height < 120 ||
+        !field?.matches('#ticket input')) return;
+    const top = field.getBoundingClientRect().top - viewport.offsetTop;
+    if (top < 25 || top + 150 > viewport.height) field.scrollIntoView({ block: 'start' });
+  }
+  window.visualViewport?.addEventListener('resize', keepFieldVisible);
+  $('#ticket').addEventListener('focusin', keepFieldVisible);
   const listElement = $('#name-list');
   const track = $('.scroll-track');
   function updateScroll() {
@@ -273,13 +284,20 @@
     $('#pin2-wrap').hidden = !creating;
     $('#pin').setAttribute('autocomplete', creating ? 'new-password' : 'current-password');
     $('#pin-help').textContent = creating
-      ? 'So nobody else can spin as you. Remember it: you’ll need it to see your giftee again.'
+      ? 'Keep your PIN private. You’ll need it to see your match again.'
       : 'Forgot it? Ask your host to reset it.';
     $('#pin-btn').textContent = creating ? 'Set PIN and enter' : 'Let me in';
-    setTimeout(() => $('#pin').focus(), 50);
+    $('#pin').enterKeyHint = creating ? 'next' : 'go';
+    $('#pin').focus();
   }
 
   $('#pin-back').addEventListener('click', () => { showNameStep(); $('#name-search').focus(); });
+  $('#pin').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !$('#pin2-wrap').hidden) {
+      e.preventDefault();
+      $('#pin2').focus();
+    }
+  });
   ['#pin', '#pin2'].forEach(sel => $(sel).addEventListener('input', e => {
     e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   }));
