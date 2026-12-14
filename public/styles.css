@@ -370,7 +370,6 @@ h2[tabindex] {
   transform: translateY(-2px);
 }
 #sound {
-  position: relative;
   width: 44px;
   padding: 0;
   margin-left: -12px;
@@ -385,22 +384,6 @@ h2[tabindex] {
   background: #fff2cd;
   color: #902637;
   box-shadow: 0 0 16px #ffc86835;
-}
-#sound.waiting::after {
-  content: 'Play music';
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 50%;
-  translate: -50% 0;
-  color: #ffe6ae;
-  font: 850 12px/1.2 Nunito, sans-serif;
-  text-shadow: 0 1px 3px #3d0c1f;
-}
-@media (pointer: coarse) {
-  #sound.waiting::after {
-    content: 'Tap for music';
-    font-size: 11px;
-  }
 }
 #whoami {
   max-width: 16vw;

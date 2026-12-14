@@ -49,4 +49,4 @@ Create a background matte painting, very wide landscape 16:9, a peaceful storybo
 
 The animated sleigh in `public/sleigh-model.js` uses the original `sleigh.webp` on a Three.js depth mesh with a skeleton for the characters and harness. The same artwork is displayed directly for reduced motion and browsers without WebGL 2. The cap and holly are separate SVG ornaments layered around the company wordmark.
 
-`public/art/carols.mp3` is a recording of the instrumental Jingle Bells and Deck the Halls arrangement in `public/carols.js`. The original Web Audio score can play locally if the recording fails to load.
+`public/art/carols.mp3` is a recording of the instrumental Jingle Bells and Deck the Halls arrangement in `public/carols.js`. The original Web Audio score plays if the recording fails to load or if only Web Audio has autoplay permission. If the browser requires interaction for both, the first eligible gesture starts playback.

@@ -163,15 +163,16 @@
     for (const bus of [music, echo, limiter]) bus.disconnect();
     music = echo = limiter = null;
   }
-  // Use a single native player across all screens. A blocked play() needs a
-  // gesture, while an unavailable recording needs the local score instead.
+  // Use a single player across all screens. The browser can grant different
+  // autoplay permissions to media elements and Web Audio.
   let useScore = false;
   function playing() {
     return useScore ? !!music && ctx.state === 'running' : !track.paused;
   }
   function sync() {
     const active = playing() && Sound.on;
-    const label = active ? 'Mute music and sounds' : 'Play Christmas music and sounds';
+    const label = active ? 'Mute music and sounds' :
+      Sound.on ? 'Music enabled, waiting for browser permission' : 'Unmute music and sounds';
     control.setAttribute('aria-pressed', String(active));
     control.setAttribute('aria-label', label);
     control.title = label;
@@ -185,17 +186,31 @@
     startSynth();
     sync();
   }
+  function checkAutoScore() {
+    if (Sound.ctx?.state === 'running' && track.paused && Sound.on && !document.hidden) fallback();
+  }
+  function tryAutoScore() {
+    if (useScore || !track.paused || !Sound.on || document.hidden) return;
+    let audio;
+    try { audio = Sound.ensure(false); } catch { return; }
+    // A new context may report suspended until its first state change.
+    if (!audio) return;
+    if (audio.state === 'running') checkAutoScore();
+    else audio.addEventListener('statechange', checkAutoScore, { once: true });
+  }
   function start() {
     if (!Sound.on || document.hidden || playing()) return;
     if (useScore) return startSynth();
     if (track.error) return fallback();
     track.play().catch(error => {
       if (error.name === 'NotSupportedError') fallback();
-      else sync();
+      if (error.name === 'NotAllowedError') tryAutoScore();
+      sync();
     });
   }
   track.addEventListener('error', fallback);
   track.addEventListener('playing', () => {
+    Sound.ctx?.removeEventListener('statechange', checkAutoScore);
     if (!Sound.on || useScore || document.hidden) track.pause();
     sync();
   });
