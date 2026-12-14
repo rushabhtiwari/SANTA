@@ -1,0 +1,44 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { createPool, postgresGame } = require('../lib/store-postgres');
+
+test('Postgres serializes simultaneous draws and ride claims', {
+  skip: !process.env.SANTA_TEST_DATABASE_URL,
+}, async t => {
+  const pool = createPool(process.env.SANTA_TEST_DATABASE_URL);
+  const gameId = 'test-' + randomUUID();
+  t.after(async () => {
+    try { await pool.query('DELETE FROM santa_games WHERE id = $1', [gameId]); }
+    finally { await pool.end(); }
+  });
+  const options = {
+    pool, gameId, adminKey: randomUUID(),
+    seedNames: Array.from({ length: 32 }, (_, i) => 'Guest ' + i),
+  };
+  const game = postgresGame(options);
+  const send = (r, body) => game.handle({ r, body, method: body ? 'POST' : 'GET', headers: {} });
+  const data = result => {
+    assert.equal(result.status, 200);
+    return JSON.parse(result.body);
+  };
+  const { names } = data(await send('names'));
+  assert.equal(names.length, 32);
+  const players = await Promise.all(names.map(async ({ id }) =>
+    data(await send('claim', { id, pin: '1234' })).token));
+  const token = players[0];
+  const attempts = await Promise.all(Array.from({ length: 10 }, () => send('ride-start', { token })));
+  assert.equal(attempts.filter(a => a.status === 409).length, 9);
+  const { receipt } = data(attempts.find(a => a.status === 200));
+  data(await send('ride-finish', { token, receipt, score: 4 }));
+  const matches = await Promise.all(players.map(async token =>
+    data(await send('draw', { token })).match.name));
+  assert.equal(new Set(matches).size, 32);
+  assert.ok(matches.every((name, i) => name !== names[i].name));
+  const reopened = postgresGame(options);
+  const session = data(await reopened.handle({ method: 'POST', r: 'session', body: { token }, headers: {} }));
+  assert.equal(session.match.name, matches[0]);
+  assert.deepEqual(session.ride, { used: true, score: 4 });
+});

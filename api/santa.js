@@ -3,15 +3,20 @@
  * Vercel serverless function: every API call goes to /api/santa?r=<action>.
  * Needs two things set in the Vercel project:
  *   - ADMIN_KEY: the password for the Host desk
- *   - an Upstash for Redis database (Storage tab), which adds KV_REST_API_URL / KV_REST_API_TOKEN
+ *   - Neon Postgres (DATABASE_URL) or Upstash Redis (KV_REST_API_URL / KV_REST_API_TOKEN)
  */
 const { createCore } = require('../lib/core');
 const { RedisStore } = require('../lib/store-redis');
+const { createPool, postgresGame } = require('../lib/store-postgres');
 
 let core = null;
 
 function getCore() {
   if (!core) {
+    if (process.env.DATABASE_URL && !process.env.KV_REST_API_URL && !process.env.UPSTASH_REDIS_REST_URL) {
+      core = postgresGame({ pool: createPool(process.env.DATABASE_URL), adminKey: process.env.ADMIN_KEY });
+      return core;
+    }
     const store = new RedisStore({
       url: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
       token: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
@@ -40,7 +45,7 @@ module.exports = async (req, res) => {
       headers: req.headers,
     });
   } catch (err) {
-    // Only reachable when the database isn't connected yet.
+    console.error('Santa API failed', err.code || err.name);
     out = {
       status: 500,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },

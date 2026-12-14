@@ -8,7 +8,7 @@ Add participants in the Host desk under **People**. To preload a fresh database,
 
 1. **Use this repository or a fork.** Keep the team list, admin key and game data out of Git.
 2. **Import it in Vercel.** In [vercel.com](https://vercel.com), choose **Add New → Project**, then pick the repository. Leave **Framework Preset** on **Other**, leave the build settings empty, and click **Deploy**.
-3. **Add the database.** In the project, open the **Storage** tab, add **Upstash for Redis** (the free plan is plenty) and connect it to this project. Vercel adds the database settings by itself.
+3. **Add the database.** Connect a dedicated Neon Postgres database to Production in the project's **Storage** tab. The API uses `DATABASE_URL` and creates its game table on first use. Existing Upstash Redis installations also work and take precedence when configured. Keep preview deployments separate from the office database.
 4. **Set the admin password.** Go to **Settings → Environment Variables** and add `ADMIN_KEY` with a password only you know.
 5. **Redeploy.** Open **Deployments**, click **⋯** on the latest one, then **Redeploy**, so it picks up steps 3 and 4.
 6. **Open `https://<your-project>.vercel.app/admin`**, enter your `ADMIN_KEY`, add your team if needed, and click **Copy group message**. Paste that in your team group.
@@ -75,7 +75,9 @@ On the Host desk: **Clear all matches** keeps everyone's names and PINs so peopl
 - `api/santa.js`: the Vercel function (all API calls go to `/api/santa?r=…`)
 - `lib/core.js`: game rules, PIN login, Excel export
 - `lib/draw.js`: the draw
-- `lib/store-redis.js`: Upstash Redis storage, used on Vercel
+- `lib/store-postgres.js`: PostgreSQL storage on Vercel. Each mutation locks the game row until the transaction commits.
+- `lib/store-state.js`: shared game state for the local file and PostgreSQL stores
+- `lib/store-redis.js`: optional Upstash Redis storage
 - `lib/store-file.js`: file storage, used on your laptop
 - `lib/xlsx.js`: writes the Excel file
 - `lib/names.js` (optional, ignored by Git): a local Node module exporting an array of names for the first run of the local server when `SANTA_NAMES` is unset
