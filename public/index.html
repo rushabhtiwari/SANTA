@@ -186,7 +186,8 @@
               <source media="(prefers-reduced-motion: reduce)" srcset="/art/chai.png" />
               <img src="/art/chai.gif" alt="" width="76" height="76" />
             </picture>
-            <div>Santa ko hint de do,<br />warna phir se mug milega!</div>
+            <div class="wish-prompt">Santa ko hint de do,<br />warna phir se mug milega!</div>
+            <div class="wish-sent">Signed, sealed and<br />ready for Santa!</div>
           </div>
           <div class="field">
             <div class="wish-label">
@@ -198,9 +199,10 @@
           <label class="field">Hobbies<input name="hobbies" maxlength="180" placeholder="Sketching, baking, badminton" /></label>
           <label class="field">Interests<input name="interests" maxlength="180" placeholder="Mysteries, plants, indie music" /></label>
           <label class="field">Favourite colour<input name="color" maxlength="60" placeholder="Forest green" /></label>
+          <p id="wish-notice">Check your clues before saving. You can’t edit them afterwards.</p>
           <p id="wish-error" class="field-error" role="alert"></p>
           <div class="wish-actions">
-            <button class="btn btn-red" type="submit">Save wishlist</button>
+            <button class="btn btn-red" type="submit" aria-describedby="wish-notice">Save my wishlist</button>
             <button class="link-btn" type="button" id="wish-back">Skip for now</button>
           </div>
         </form>
@@ -306,7 +308,7 @@
       <ol>
         <li>
           <b>Find yourself</b>Choose your name and set a 4-digit PIN. If you’ve played before, use the same
-          PIN. Add a wishlist now or choose My wishlist later.
+          PIN. Add a wishlist now or choose My wishlist later. Once saved, it’s read-only.
         </li>
         <li>
           <b>Spin the reels</b>Press Start. The reels stop automatically after 5 seconds, or you can press Stop early. One spin each. You can’t draw

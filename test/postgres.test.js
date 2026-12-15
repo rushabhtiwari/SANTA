@@ -34,6 +34,10 @@ test('office roster protection rejects older clients dropping one or all people'
     const games = (await db.query('SELECT state FROM santa_games ORDER BY id')).rows;
     assert.deepEqual(games[0].state, { seeded: true, meta: { phase: 'closed', memes: [] } });
     assert.deepEqual(games[1].state, before);
+    await db.query('SAVEPOINT before_wishlist_edit');
+    await assert.rejects(db.query("UPDATE santa_games SET state = jsonb_set(state, '{people,0,wishlist,wishes}', '1') WHERE id = 'office-host'"), { code: '23514' });
+    await db.query('ROLLBACK TO before_wishlist_edit');
+    await db.query("UPDATE santa_games SET state = state #- '{people,0,wishlist}' WHERE id = 'office-host'");
     await assert.rejects(db.query("UPDATE santa_games SET state = '{}' WHERE id = 'office-host'"), { code: '23514' });
   } finally {
     await db.query('ROLLBACK');
@@ -78,8 +82,13 @@ test('Postgres serializes simultaneous draws and ride claims', {
     data(await send('draw', { token })).match.name));
   assert.equal(new Set(matches).size, 32);
   assert.ok(matches.every((name, i) => name !== names[i].name));
-  await Promise.all(players.map((token, i) =>
-    send('wishlist', { token, wishlist: { wishes: 'Tea for ' + names[i].name } }).then(data)));
+  const submissions = await Promise.all(['Tea', 'Coffee'].map(wishes =>
+    send('wishlist', { token, wishlist: { wishes } })));
+  assert.deepEqual(submissions.map(r => r.status).sort(), [200, 409]);
+  const winner = data(submissions.find(r => r.status === 200)).me.wishlist;
+  assert.deepEqual(data(await send('session', { token })).me.wishlist, winner);
+  await Promise.all(players.slice(1).map((token, i) =>
+    send('wishlist', { token, wishlist: { wishes: 'Tea for ' + names[i + 1].name } }).then(data)));
   const reopened = postgresGame(options);
   const headers = { 'x-admin-session': data(await send('admin-login', { password: options.adminKey })).session };
   const roster = data(await reopened.handle({ method: 'GET', r: 'admin-state', headers })).people;

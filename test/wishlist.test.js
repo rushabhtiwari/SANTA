@@ -7,7 +7,7 @@ const path = require('node:path');
 const { createCore } = require('../lib/core');
 const { FileStore } = require('../lib/store-file');
 
-test('32 Santas see only their outgoing match, including late clues and revisions', async t => {
+test('32 Santas see only their outgoing match, including late clues that cannot be edited', async t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'santa-list-'));
   const file = path.join(directory, 'state.json');
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -96,16 +96,36 @@ test('32 Santas see only their outgoing match, including late clues and revision
   await save(late, lists[late]);
   assert.equal((await send('session', { token })).match.unread, false);
   const old = (await send('session', { token })).match.wishlist;
-  await save(late, { wishes: 'Revised' });
-  const revised = (await send('admin-wishlist', { id: names[late].id })).wishlist;
-  assert.equal(revised.wishes, 'Revised');
-  assert.notEqual(revised.version, old.version);
-  assert.equal(revised.color, '');
-  await send('wishlist-seen', { token, version: old.version }, 409);
-  assert.equal((await send('login', accounts[0])).match.unread, true);
+  for (const key of Object.keys(lists[late])) {
+    const wishlist = { ...lists[late], [key]: 'Changed' };
+    const blocked = await send('wishlist', { token: players[late].token, wishlist }, 409);
+    assert.deepEqual(blocked.wishlist, old);
+  }
+  assert.deepEqual((await send('admin-wishlist', { id: names[late].id })).wishlist, old);
+  await send('wishlist-seen', { token, version: 'stale' }, 409);
+  assert.equal((await send('login', accounts[0])).match.unread, false);
   await send('admin-reset', { scope: 'matches' });
   for (const account of accounts) await send('admin-resetpin', account);
   assert.deepEqual(await send('stats'), { phase: 'draw', total: 32, joined: 0, drawn: 0 });
-  await send('claim', accounts[0]);
+  const again = await send('claim', accounts[0]);
+  assert.deepEqual(again.me.wishlist.wishes, lists[0].wishes);
+  await send('wishlist', { token: again.token, wishlist: { wishes: 'Replacement' } }, 409);
   await send('session', { token }, 401);
+});
+
+test('one winner for simultaneous wishlist saves, including partial lists and retries', async () => {
+  const { StateStore } = require('../lib/store-state');
+  const game = createCore({ store: new StateStore(), adminKey: 'host', seedNames: ['Alice', 'Bob'] });
+  const post = (r, body) => game.handle({ r, method: 'POST', body });
+  const { names } = JSON.parse((await game.handle({ r: 'names', method: 'GET' })).body);
+  const { token } = JSON.parse((await post('claim', { id: names[0].id, pin: '1234' })).body);
+  const save = wishlist => post('wishlist', { token, wishlist });
+  const responses = await Promise.all([save({ color: 'Pink' }), save({ color: 'Green' })]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 409]);
+  const original = JSON.parse(responses.find(r => r.status === 200).body).me.wishlist;
+  assert.equal(original.wishes, '');
+  assert.equal((await save({ color: original.color, wishes: 'New gift' })).status, 409);
+  const retry = await save({ color: original.color });
+  assert.equal(retry.status, 200);
+  assert.deepEqual(JSON.parse(retry.body).me.wishlist, original);
 });

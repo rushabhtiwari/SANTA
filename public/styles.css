@@ -2771,6 +2771,10 @@ body {
 #wish-form { padding: 45px clamp(22px, 5vw, 38px) 26px; }
 #wish-form h2 { font: 38px/1 var(--display); color: var(--cranberry); margin: 0; }
 #wish-form > p { margin: 10px auto; font-size: 15px; }
+#wish-form #wish-notice { font-size: 14px; font-weight: 800; color: #765043; text-wrap: balance; }
+#wish-form.saved #wish-notice { color: #16563e; }
+#wish-form.saved :is(input, textarea) { background: #fff8e8; border-style: dashed; }
+#wish-form.saved .wish-prompt, #wish-form:not(.saved) .wish-sent { display: none; }
 #wish-form .field { display: block; text-align: left; font-weight: 900; margin: 10px 0; }
 .wish-label {
   display: flex;

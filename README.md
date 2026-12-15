@@ -20,13 +20,13 @@ If the site shows "No database connected", step 3 or 5 hasn't happened yet.
 The host can change the password at the bottom of the Host desk. Enter the current password and confirm a new one of 15 to 256 characters. Save it in a password manager. This signs out all host sessions and leaves the draw and player sessions intact. Host sessions also expire after 12 hours. After the first change, the server verifies the saved salted scrypt hash and the initial setup key no longer grants desk access. Hosting, database and repository permissions are managed separately.
 
 1. Everyone opens the link, finds their name, and creates a 4-digit PIN. The PIN stops anyone else from spinning as them.
-2. They can add a wishlist, hobbies, interests and favourite colour or skip straight to the draw. **My wishlist** lets them edit their clues later. Press **Start** to spin. The reels stop after five seconds or when the player presses **Stop**. Each player keeps the same giftee on subsequent logins.
+2. They can add a wishlist, hobbies, interests and favourite colour or skip straight to the draw. After skipping, they can open **My wishlist** to submit later, even after playing or spinning. **Save my wishlist** makes all four fields read-only, including any left blank. Press **Start** to spin. The reels stop after five seconds or when the player presses **Stop**. Each player keeps the same giftee on subsequent logins.
 3. Each match appears on the Host desk right away. Watch the **joined** and **spun** counters.
 4. When everyone has spun, the Host desk says **All matched** and **Download Excel** gives you the final sheet: **Matches** (each Secret Santa and who they gift to) and **Status** (who joined and who has spun).
 
 The author, their assigned Santa and the host can read a wishlist. On the Host desk, open **Matches** and select **Show matches** to see every participant, including anyone who hasn't spun. **View Wishlist** opens the list belonging to the name beside it. **Pending** means that person has not saved any clues. The host can read clues without marking the Santa’s notification as read. Wishlist details stay out of the Excel download.
 
-Saving clues immediately makes them available, even before the author spins. The match screen checks every 15 seconds and when the tab becomes visible. New or changed clues stay unread across logins until the Santa selects **Mark as read**. With the app closed, the alert appears on the next visit.
+Saving clues immediately makes them available, even before the author spins. The match screen checks every 15 seconds and when the tab becomes visible. New clues stay unread across logins until the Santa selects **Mark as read**. With the app closed, the alert appears on the next visit.
 
 The draw is open from the start. To have everyone spin together, click **Pause the draw** first. Players enter a waiting room and move to the machine automatically when you click **Open the draw**.
 
@@ -78,7 +78,7 @@ Local ride tickets and final scores are saved separately in `data/rides/`. Back 
 
 Hosts can add names before the first spin, reset individual PINs and use **Clear all matches** to let everyone spin again. This preserves names, PINs, wishlists and Sleigh Ride records. The Host desk and API prohibit removing participants individually or in bulk.
 
-For PostgreSQL 14 or later, apply `db/protect-roster.sql` once after the `santa_games` table exists. Reapply it when upgrading from the single-key Host desk. At startup the upgraded API moves the original game, including its roster and draw, from `office` to `office-host` in one statement. Retired builds see an empty paused game. Use the upgraded build for subsequent releases.
+For PostgreSQL 14 or later, apply `db/protect-roster.sql` after the `santa_games` table exists. Reapply it when upgrading to one-time wishlist submissions so older deployments cannot replace saved clues. At startup the upgraded API moves the original game, including its roster and draw, from `office` to `office-host` in one statement. Retired builds see an empty paused game. Use the upgraded build for subsequent releases.
 
 ## Files
 

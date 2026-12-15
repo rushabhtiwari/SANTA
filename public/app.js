@@ -93,7 +93,15 @@
     if (!token) return;
     try {
       const latest = await api('session', { token });
-      if (token !== session.token || view !== previous || current === 'wishes') return;
+      if (token !== session.token || view !== previous) return;
+      if (current === 'wishes') {
+        // A second device can finish the letter while this form is open.
+        if (latest.me.wishlist && !view.me.wishlist && !saveWish.disabled) {
+          view = latest;
+          showWishes();
+        }
+        return;
+      }
       view = latest;
       if (current === 'reveal') {
         if (latest.match?.name !== previous.match?.name) return route();
@@ -115,6 +123,7 @@
 
   function logout() {
     hidePush();
+    $('#toast').classList.remove('show');
     $('#wish-form').reset();
     $('#gift-clues').replaceChildren();
     $('#giftee-name').textContent = '';
@@ -343,7 +352,7 @@
       delete res.token;
       view = res;
       Sound.pop();
-      if (!view.me.wishlist && !view.match && !requestRideAfterLogin) editWishes();
+      if (!view.me.wishlist && !view.match && !requestRideAfterLogin) showWishes();
       else route();
       if (requestRideAfterLogin) {
         requestRideAfterLogin = false;
@@ -366,35 +375,63 @@
 
   const wishForm = $('#wish-form');
   const labels = { wishes: 'Wishlist', hobbies: 'Hobbies', interests: 'Interests', color: 'Favourite colour' };
-  function editWishes() {
+  const wishFields = Object.keys(labels).map(key => wishForm.elements[key]);
+  const saveWish = $('button[type=submit]', wishForm);
+  const wishHint = $('#wishes').placeholder;
+  const wishNotice = $('#wish-notice').textContent;
+  function showWishes() {
     hidePush();
-    show('wishes');
-    for (const key of Object.keys(labels)) wishForm.elements[key].value = view.me.wishlist?.[key] || '';
+    $('#toast').classList.remove('show');
+    const saved = view.me.wishlist;
+    wishForm.classList.toggle('saved', !!saved);
+    for (const field of wishFields) {
+      field.value = saved?.[field.name] || '';
+      field.readOnly = !!saved;
+      field.closest('.field').hidden = !!saved && !field.value && field.name !== 'wishes';
+    }
+    $('#wishes').placeholder = saved ? 'No specific gift requested' : wishHint;
+    saveWish.hidden = !!saved;
+    $('#wish-notice').textContent = saved ? '✓ Saved. Your wishlist is read-only.' : wishNotice;
+    $('#wish-back').textContent = saved || view.match ? 'Go back' : 'Skip for now';
     $('#wish-error').textContent = '';
-    $('#wish-back').textContent = view.me.wishlist || view.match ? 'Go back' : 'Skip for now';
+    show('wishes');
+    if (!saved) startPoll(15000);
   }
-  $$('[data-wishes]').forEach(button => button.addEventListener('click', editWishes));
+  $$('[data-wishes]').forEach(button => button.addEventListener('click', () => {
+    showWishes();
+    if (!view.me.wishlist) refresh();
+  }));
   $('#wish-back').addEventListener('click', () => {
     route();
     if (current === 'reveal' || current === 'wait') refresh();
   });
   wishForm.addEventListener('submit', async e => {
     e.preventDefault();
+    if (!view || view.me.wishlist || saveWish.disabled) return;
     const wishlist = Object.fromEntries(new FormData(wishForm));
     const token = session.token;
     const buttons = $$('#wish-form button, #logout');
     buttons.forEach(b => b.disabled = true);
+    wishFields.forEach(field => field.readOnly = true);
     try {
       const next = await api('wishlist', { token, wishlist });
       if (session.token !== token) return;
       view = next;
       Sound.pop();
       route();
-      toast('Wishlist saved! 🎁 You can edit it anytime.');
+      toast('Wishlist saved and sealed! 🎁');
     } catch (err) {
+      if (session.token !== token) return;
       if (err.status === 401) return logout();
+      if (err.status === 409 && err.data?.wishlist) {
+        view.me.wishlist = err.data.wishlist;
+        showWishes();
+        toast('Already saved. Here’s your original wishlist.');
+        return;
+      }
       $('#wish-error').textContent = err.message;
     } finally {
+      wishFields.forEach(field => field.readOnly = !!view?.me.wishlist);
       buttons.forEach(b => b.disabled = false);
     }
   });
@@ -433,7 +470,7 @@
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && current === 'reveal') refresh();
+    if (!document.hidden && (current === 'reveal' || current === 'wishes')) refresh();
   });
 
   /* ------------------------------------------------------------ 2b. waiting */
