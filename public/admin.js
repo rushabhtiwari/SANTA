@@ -208,7 +208,7 @@
     // People
     const locked = people.some(p => p.hasDrawn);
     $('#a-add-form').querySelectorAll('textarea, button[type=submit]').forEach(el => { el.disabled = locked; });
-    const lockNotice = 'The list is locked once someone has spun. Clear all matches to change it.';
+    const lockNotice = 'Clear all matches before adding names to a draw in progress.';
     const addError = $('#a-add-error');
     if (locked) addError.textContent = lockNotice;
     else if (addError.textContent === lockNotice) addError.textContent = '';
@@ -218,9 +218,8 @@
       h('td', {}, p.pinLocked ? pill(false, '', 'Locked out', true) : pill(p.pinSet, 'Set', 'Not yet')),
       h('td', {}, pill(p.hasDrawn, 'Spun', 'Not yet')),
       h('td', { style: 'white-space:nowrap' },
-        (p.pinSet || p.pinLocked) && h('button', { class: 'mini', type: 'button', onclick: () => resetPin(p) }, 'Reset PIN'), ' ',
-        !locked && h('button', { class: 'mini bad', type: 'button', onclick: () => removePerson(p) }, 'Remove')),
-    )) : [h('tr', {}, h('td', { colspan: 5, class: 'hint' }, 'No one yet. Paste your names above.'))]));
+        (p.pinSet || p.pinLocked) && h('button', { class: 'mini', type: 'button', onclick: () => resetPin(p) }, 'Reset PIN')),
+    )) : [h('tr', {}, h('td', { colspan: 4, class: 'hint' }, 'No one yet. Paste your names above.'))]));
 
     // Matches
     const submitted = people.filter(p => p.wishlistVersion).length;
@@ -278,12 +277,6 @@
     } catch (err) { $('#a-add-error').textContent = err.message; }
   });
 
-  async function removePerson(p) {
-    if (!confirm(`Remove ${p.name} from the game?`)) return;
-    try { await api('admin-remove', { id: p.id }); toast(`${p.name} removed`); await load(); }
-    catch (err) { toast(err.message, true); }
-  }
-
   async function resetPin(p) {
     if (!confirm(`Reset ${p.name}’s PIN? They’ll set a new one next time they open the site. Their match stays.`)) return;
     try { await api('admin-resetpin', { id: p.id }); toast(`${p.name} can set a new PIN now`); await load(); }
@@ -321,12 +314,6 @@
   $('#a-reset-draws').addEventListener('click', async () => {
     if (!confirm('Clear every match? People keep their names and PINs, and can spin again.')) return;
     try { await api('admin-reset', { scope: 'draws' }); toast('All matches cleared'); await load(); }
-    catch (err) { toast(err.message, true); }
-  });
-
-  $('#a-reset-all').addEventListener('click', async () => {
-    if (!confirm('Delete everyone, every PIN and every match? This can’t be undone.')) return;
-    try { await api('admin-reset', { scope: 'all' }); toast('Everything deleted'); await load(); }
     catch (err) { toast(err.message, true); }
   });
 

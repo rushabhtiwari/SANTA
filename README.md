@@ -74,7 +74,9 @@ Local ride tickets and final scores are saved separately in `data/rides/`. Back 
 
 ## Starting over
 
-On the Host desk: **Clear all matches** keeps everyone's names and PINs so people can spin again. **Delete everyone** wipes the whole game.
+Hosts can add names before the first spin, reset individual PINs and use **Clear all matches** to let everyone spin again. This preserves names, PINs, wishlists and Sleigh Ride records. The Host desk and API prohibit removing participants individually or in bulk.
+
+For PostgreSQL 14 or later, apply `db/protect-roster.sql` once after the `santa_games` table exists. This also prevents older deployments from overwriting the office game with a shortened roster.
 
 ## Files
 

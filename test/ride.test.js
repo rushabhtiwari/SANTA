@@ -64,8 +64,11 @@ test('two rides per participant survive restarts and PIN resets, independent of 
   await request('ride-start', { token: second.token }, 409);
   await request('ride-finish', { token: signedIn.token, receipt: final.receipt, score: 12 }, 409);
   await request('ride-finish', { token: second.token, receipt, score: 12 }, 409);
-  await request('admin-reset', { scope: 'all' });
-  assert.deepEqual(fs.readdirSync(path.join(directory, 'rides')), []);
+  const tickets = fs.readdirSync(path.join(directory, 'rides'));
+  await request('admin-reset', { scope: 'all' }, 403);
+  await request('admin-remove', { id: a.id }, 403);
+  assert.deepEqual(fs.readdirSync(path.join(directory, 'rides')), tickets);
+  assert.equal((await request('session', { token: signedIn.token })).match.name, b.name);
 });
 
 test('standings include one best score per player, shared ranks and zero scores', async () => {

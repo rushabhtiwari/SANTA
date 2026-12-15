@@ -4,6 +4,37 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { createPool, postgresGame } = require('../lib/store-postgres');
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('office roster protection rejects older clients dropping one or all people', {
+  skip: !process.env.SANTA_TEST_DATABASE_URL,
+}, async () => {
+  const pool = createPool(process.env.SANTA_TEST_DATABASE_URL);
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const schema = 'test_' + randomUUID().replaceAll('-', '');
+    await db.query('CREATE SCHEMA ' + schema);
+    await db.query('SET LOCAL search_path TO ' + schema);
+    await db.query('CREATE TABLE santa_games (id text PRIMARY KEY, state jsonb NOT NULL)');
+    await db.query(fs.readFileSync(path.join(__dirname, '../db/protect-roster.sql'), 'utf8'));
+    const people = [{ id: 'a', name: 'Alice' }, { id: 'b', name: 'Bob' }];
+    await db.query("INSERT INTO santa_games VALUES ('office', $1)", [{ people }]);
+    const write = people => db.query("UPDATE santa_games SET state = $1 WHERE id = 'office'", [{ people }]);
+    await write([...people, { id: 'c', name: 'Cara' }]);
+    for (const shortened of [people, []]) {
+      await db.query('SAVEPOINT before_attempt');
+      await assert.rejects(write(shortened), { code: '23514' });
+      await db.query('ROLLBACK TO before_attempt');
+    }
+    await write([{ ...people[0], wishlist: { wishes: 'Book' } }, people[1], { id: 'c', name: 'Cara' }]);
+  } finally {
+    await db.query('ROLLBACK');
+    db.release();
+    await pool.end();
+  }
+});
 
 test('Postgres serializes simultaneous draws and ride claims', {
   skip: !process.env.SANTA_TEST_DATABASE_URL,

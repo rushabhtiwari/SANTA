@@ -22,6 +22,9 @@ test('32 Santas see only their outgoing match, including late clues and revision
   }
   const { names } = await send('names');
   assert.equal(names.length, 32);
+  await send('admin-remove', { id: names[0].id }, 403);
+  await send('admin-reset', { scope: 'all' }, 403);
+  assert.deepEqual((await send('names')).names, names);
   const accounts = names.map(({ id }, i) => ({ id, pin: String(1000 + i) }));
   const lists = names.map(({ name }) => ({
     wishes: 'Book for ' + name, interests: 'Music', hobbies: 'Painting', color: 'Red',
@@ -46,6 +49,8 @@ test('32 Santas see only their outgoing match, including late clues and revision
   await send('draw', { token }, 409);
   await send('admin-phase', { phase: 'draw' });
   const initial = await send('draw', { token });
+  await send('admin-reset', { scope: 'unknown' }, 400);
+  assert.deepEqual((await send('session', { token })).match, initial.match);
   assert.equal(initial.match.wishlist, null);
   const late = names.findIndex(n => n.name === initial.match.name);
   const players = [first, ...await Promise.all(accounts.slice(1).map(a => send('claim', a)))];

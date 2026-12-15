@@ -94,7 +94,7 @@
           <a href="#a-people-panel">People</a>
           <a href="#a-matches-panel">Matches</a>
           <a href="#a-memes-panel">Meme drop</a>
-          <a href="#a-danger">Start over</a>
+          <a href="#a-danger">Reset matches</a>
         </nav>
 
         <section class="panel" id="a-draw">
@@ -110,7 +110,8 @@
           <h2>People</h2>
           <p>
             People open the link, find their name and set a 4-digit PIN. If someone forgets their PIN, or
-            someone else grabbed their name, click <b>Reset PIN</b>.
+            someone else grabbed their name, click <b>Reset PIN</b>. Check names before adding them.
+            Hosts cannot remove participants.
           </p>
           <form id="a-add-form" class="a-add">
             <label class="field"
@@ -185,14 +186,10 @@
         </section>
 
         <section class="panel danger" id="a-danger">
-          <h2>Start over</h2>
-          <p>
-            Clearing matches keeps everyone and their PINs, so people can spin again. Deleting everyone wipes
-            the whole game.
-          </p>
+          <h2>Reset matches</h2>
+          <p>Let everyone spin again. Names, PINs, wishlists and Sleigh Ride records stay in place.</p>
           <div class="row">
             <button class="btn btn-ghost" type="button" id="a-reset-draws">Clear all matches</button>
-            <button class="btn btn-red" type="button" id="a-reset-all">Delete everyone</button>
           </div>
         </section>
       </div>
