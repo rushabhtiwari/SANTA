@@ -233,6 +233,20 @@ export function makeVillage(container) {
     }
   }
   const ringGeo = new T.TorusGeometry(1.7, 0.089, 10, 48);
+  const mint = luminous(0x63faff);
+  const starShape = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, radius = i % 2 ? 0.46 : 1.07;
+    const x = Math.cos(a) * radius, y = Math.sin(a) * radius;
+    if (i) starShape.lineTo(x, y);
+    else starShape.moveTo(x, y);
+  }
+  starShape.closePath();
+  const starGeo = new T.ExtrudeGeometry(starShape, { depth: 0.16, bevelSize: 0.065, bevelThickness: 0.05, bevelSegments: 2 });
+  const shield = group(craft, 0, 0.55, 0);
+  const shell = new T.MeshBasicMaterial({color: 0x62ffff, transparent: true, opacity: 0.15, depthWrite: false});
+  ball(shield, shell, 0, 0, 0, 1.66, 1.64, 2.2);
+  mesh(shield, new T.TorusGeometry(1.65, 0.032, 8, 48), mint, 0, 0, 0);
   // Purple snowbirds face the sleigh. Pivot each wing at the shoulder.
   const hazard = luminous(0xff5365);
   const warningHoop = new T.TorusGeometry(1.48, 0.052, 6, 36);
@@ -257,14 +271,15 @@ export function makeVillage(container) {
   }
   const rings = Array.from({ length: gateCount }, () => {
     const ring = group(scene);
-    mesh(ring, ringGeo, gold, 0, 0, 0);
+    const hoop = mesh(ring, ringGeo, gold, 0, 0, 0);
+    const star = mesh(ring, starGeo, mint, 0, 0, 0);
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8;
       ball(ring, i % 2 ? warm : cream, 1.7 * Math.cos(a), 1.7 * Math.sin(a), 0.024, 0.095);
     }
     const parcel = gift(ring, 0, 0, 0, crimson);
     parcel.scale.setScalar(1.7);
-    return { ring, parcel, flock: [bird(), bird()] };
+    return { ring, hoop, star, parcel, flock: [bird(), bird()] };
   });
   const drops = Array.from({ length: 4 }, () => gift(scene, 0, 0, 0, 0x00aa65));
   const sparkles = Array.from({ length: 26 }, () => ball(scene, warm, 0, 0, 0, 0.066));
@@ -285,7 +300,7 @@ export function makeVillage(container) {
       burstAge = 0;
       burstX = x;
     },
-    draw(x, gates, travel, dx, time) {
+    draw(x, gates, travel, dx, time, shielded = false) {
       const w = container.clientWidth,
         h = container.clientHeight;
       if (!w || !h) return;
@@ -309,13 +324,20 @@ export function makeVillage(container) {
       craft.position.set(x, 5.8 + Math.sin(3 * time) * 0.11, 0);
       craft.rotation.z = -dx * 0.054;
       craft.rotation.y = -dx * 0.038;
+      shield.visible = shielded;
+      shield.scale.setScalar(1 + Math.sin(time * 5) * 0.035);
       deer.position.y = 0.05 + Math.sin(time * 8) * 0.13;
       legs.forEach(
         (leg, i) => (leg.rotation.x = Math.sin(time * 8 + (i % 2) * Math.PI) * 0.6 + (i % 2 ? 0.38 : -0.45)),
       );
-      gates.forEach(({ z, lane, done, birds }, i) => {
-        const { ring, parcel, flock } = rings[i];
+      gates.forEach(({ z, lane, done, birds, star: bonus }, i) => {
+        const { ring, hoop, star, parcel, flock } = rings[i];
         ring.visible = !done;
+        hoop.material = bonus ? mint : material(gold);
+        star.visible = bonus;
+        star.rotation.z = -time * 0.5;
+        star.scale.setScalar(0.97 + 0.12 * Math.sin(time * 6));
+        parcel.visible = !bonus;
         ring.position.set(lane * laneWidth, 6.25, z);
         parcel.rotation.set(0.3, time * 2, 0.23);
         ring.rotation.z = time * 0.5;

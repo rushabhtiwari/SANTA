@@ -26,8 +26,11 @@ test('Postgres serializes simultaneous draws and ride claims', {
   };
   const { names } = data(await send('names'));
   assert.equal(names.length, 32);
-  const players = await Promise.all(names.map(async ({ id }) =>
-    data(await send('claim', { id, pin: '1234' })).token));
+  const players = await Promise.all(names.map(async ({ id }) => {
+    const claim = data(await send('claim', { id, pin: '1234' }));
+    assert.deepEqual(claim.ride, { used: false, remaining: 2, score: null });
+    return claim.token;
+  }));
   const token = players[0];
   const attempts = await Promise.all(Array.from({ length: 10 }, () => send('ride-start', { token })));
   assert.equal(attempts.filter(a => a.status === 409).length, 8);
@@ -59,4 +62,14 @@ test('Postgres serializes simultaneous draws and ride claims', {
   assert.deepEqual(session.ride, { used: true, remaining: 0, score: 37 });
   assert.deepEqual(data(await send('ride-leaderboard', { token })).scores,
     [{ name: names[0].name, me: true, score: 37, rank: 1 }]);
+  await Promise.all(players.slice(1).map(async (token, i) => {
+    for (const score of [i, i + 1]) {
+      const { receipt } = data(await send('ride-start', { token }));
+      data(await send('ride-finish', { token, receipt, score }));
+    }
+    assert.equal((await send('ride-start', { token })).status, 409);
+  }));
+  const { scores } = data(await send('ride-leaderboard', { token }));
+  assert.equal(scores.length, 32);
+  assert.deepEqual(scores.map(row => row.score), [37, ...Array.from({ length: 31 }, (_, i) => 31 - i)]);
 });

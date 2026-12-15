@@ -151,6 +151,7 @@
     $('#ride-menu').hidden = false;
     $('#scoreboard').hidden = true;
     $('#standings').hidden = true;
+    $('#bonuses').hidden = true;
     $('#game-note').textContent = '';
     $('#best').textContent = '';
     $('#instructions').textContent = '';

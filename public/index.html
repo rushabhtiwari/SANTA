@@ -358,11 +358,22 @@
       <div id="scoreboard" hidden>
         <span id="health" role="img"></span><span id="delivered"></span><span id="clock"></span>
         <span id="speed"></span>
+          <div id="rush" hidden>2× points</div>
+          <div id="shield-meter">
+            <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 2 22 6v7q0 6-10 11Q2 19 2 13V6Z"/></svg>
+            <div id="shield-lights" aria-hidden="true"></div>
+            <b id="shield-label"></b>
+          </div>
       </div>
       <div id="game-note" role="status"></div>
       <div id="ride-menu">
         <h2>Sleigh Ride</h2>
         <p id="instructions"></p>
+          <div id="bonuses" hidden>
+            <div><b>★</b>Star ring<br /><strong>+3 points</strong></div>
+            <div><b>5</b>In a row<br /><strong>Get a shield</strong></div>
+            <div><b>2×</b>Last 10s<br /><strong>Double points</strong></div>
+          </div>
         <p class="keys">Steer with ← →, A / D or tap a lane</p>
         <section id="standings" aria-labelledby="standings-heading" hidden>
           <h3 id="standings-heading">Sleigh leaderboard</h3>

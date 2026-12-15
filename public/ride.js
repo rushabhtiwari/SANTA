@@ -1,12 +1,14 @@
-import { advance, distanceAt, duration, laneWidth, maxHealth, newFlight, speedAt } from './flight.mjs';
+import { advance, distanceAt, doubleTime, duration, laneWidth, maxHealth, newFlight, shieldStreak, speedAt } from './flight.mjs';
 
 const $ = id => document.getElementById(id);
-const instructions = 'Fly through gold rings for 1 point each. Dodge the purple birds! Each hit costs a heart and 2 points. You have 60 seconds and get faster every second.';
+const instructions = '60 seconds. One ever-faster sleigh! Fly through gold rings for 1 point. Dodge the birds or lose a heart and 2 points.';
 
 export async function setup(dialog) {
   const { Sound } = window.FX;
   const sky = $('sky'), menu = $('ride-menu'), start = $('go'), note = $('game-note');
   const controls = dialog.querySelector('.keys');
+  const lights = Array.from({ length: shieldStreak }, () => document.createElement('i'));
+  $('shield-lights').replaceChildren(...lights);
   let scene;
   try {
     const { makeVillage } = await import('./village.js');
@@ -64,8 +66,12 @@ export async function setup(dialog) {
     setText('delivered', points + (points === 1 ? ' pt' : ' pts'));
     setText('clock', Math.ceil(duration - time) + 's');
     setText('speed', (speedAt(time) / speedAt(0)).toFixed(2) + '×');
-    sky.classList.toggle('hit', state.protectedUntil > time);
-    $('clock').classList.toggle('urgent', time >= duration - 10);
+    sky.classList.toggle('hit', state.protectedUntil > time && !state.blocked);
+    $('clock').classList.toggle('urgent', time >= doubleTime);
+    $('rush').hidden = time < doubleTime;
+    $('shield-meter').classList.toggle('charged', state.shield);
+    lights.forEach((light, i) => light.classList.toggle('lit', state.shield || state.streak > i));
+    setText('shield-label', state.shield ? 'Shield ready' : state.streak + '/5 to shield');
   }
   function reset() {
     state = newFlight();
@@ -84,6 +90,7 @@ export async function setup(dialog) {
     sky.classList.remove('hit');
     note.textContent = '';
     $('instructions').textContent = result || instructions;
+    $('bonuses').hidden = !!result || (access.signedIn && ride.remaining < 2);
     if (!access.signedIn) {
       $('best').textContent = 'Two rides per person. Sign in to fly.';
       return action('Choose my name', access.signIn);
@@ -142,7 +149,8 @@ export async function setup(dialog) {
     playing = false;
     const version = generation;
     const result = (state.health ? 'Time’s up! ' : 'Out of hearts! ') + state.points +
-      (state.points === 1 ? ' point' : ' points') + ' in ' + Math.ceil(state.time) + ' seconds.';
+      (state.points === 1 ? ' point' : ' points') + ' in ' + Math.ceil(state.time) + ' seconds.' +
+      (state.bestStreak > 1 ? ' Best streak of ' + state.bestStreak + '!' : '');
     if (state.health) Sound.jackpot();
     note.textContent = '';
     sky.classList.remove('hit');
@@ -169,19 +177,25 @@ export async function setup(dialog) {
     if (event) {
       const hit = event.kind === 'hit';
       note.classList.toggle('damage', hit);
+      note.classList.toggle('bonus', !!event.star || event.kind === 'blocked' || !!event.charged);
       if (hit) {
         Sound.buzz();
         note.textContent = '−1 ♥' + (event.loss ? '  −' + event.loss + (event.loss === 1 ? ' pt' : ' pts') : '');
+      } else if (event.kind === 'blocked') {
+        Sound.tone(880, 0.27);
+        note.textContent = 'Shield saved you!';
       } else {
         Sound.tone(660 + Math.min(state.streak, 8) * 55, 0.36);
         Sound.tone(1320, 0.32, { when: 0.08, gain: 0.05 });
-        note.textContent = state.streak > 1 ? state.streak + ' in a row!' : '+1 point';
+        if (event.star) Sound.tone(1760, 0.36, { when: 0.16, gain: 0.06 });
+        const extra = event.charged ? 'Shield up!' : event.star ? '★' : state.streak > 1 ? state.streak + ' in a row!' : '';
+        note.textContent = extra + ' +' + event.gain;
         scene.deliver(event.x);
       }
-      noteUntil = state.time + (hit ? 0.85 : 0.42);
+      noteUntil = state.time + (hit || event.charged || event.kind === 'blocked' ? 0.85 : 0.42);
     } else if (state.time >= noteUntil && note.textContent) note.textContent = '';
     updateHud();
-    scene.draw(state.x, state.gates, distanceAt(state.time) - before, state.lane * laneWidth - state.x, state.time);
+    scene.draw(state.x, state.gates, distanceAt(state.time) - before, state.lane * laneWidth - state.x, state.time, state.shield);
     if (state.ended) finish();
     else frame = requestAnimationFrame(tick);
   }
@@ -206,7 +220,7 @@ export async function setup(dialog) {
     cancelAnimationFrame(frame);
   });
   new ResizeObserver(() => {
-    if (dialog.open && !playing && state) scene.draw(state.x, state.gates, 0, 0, state.time);
+    if (dialog.open && !playing && state) scene.draw(state.x, state.gates, 0, 0, state.time, state.shield);
   }).observe(sky);
   return { open };
 }
@@ -265,7 +279,7 @@ async function simpleScene(sky) {
   return {
     reset() {},
     deliver() {},
-    draw(x, gates, travel, dx, time) {
+    draw(x, gates, travel, dx, time, shielded = false) {
       const w = (canvas.width = sky.clientWidth),
         h = (canvas.height = sky.clientHeight);
       c.drawImage(images[0], 0, h * 0.44, w, h * 0.56);
@@ -278,13 +292,33 @@ async function simpleScene(sky) {
           r = 1.6 * scale * depth;
         const y = h * (0.28 + 0.41 * depth);
         for (const lane of g.birds) drawBird(c, w / 2 + lane * laneWidth * scale * depth, y, r, time);
-        c.strokeStyle = '#ffd44e';
+        const center = w / 2 + g.lane * laneWidth * scale * depth;
+        c.strokeStyle = g.star ? '#63faff' : '#ffd44e';
         c.lineWidth = Math.max(2, r * 0.1);
         c.beginPath();
-        c.arc(w / 2 + g.lane * laneWidth * scale * depth, y, r, 0, 2 * Math.PI);
+        c.arc(center, y, r, 0, 2 * Math.PI);
         c.stroke();
+        if (g.star) {
+          c.fillStyle = '#63faff';
+          c.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const a = i * Math.PI / 5;
+            const radius = r * (i % 2 ? 0.3 : 0.68 + 0.08 * Math.sin(time * 6));
+            c.lineTo(center + radius * Math.sin(a), y - radius * Math.cos(a));
+          }
+          c.fill();
+        }
       }
       c.drawImage(images[1], w / 2 + (x - 1.5) * scale, h * 0.69 - scale, 3 * scale, 2 * scale);
+      if (shielded) {
+        c.beginPath();
+        c.arc(w / 2 + x * scale, h * 0.69, scale * (1.55 + 0.05 * Math.sin(time * 5)), 0, 2 * Math.PI);
+        c.fillStyle = '#63faff26';
+        c.strokeStyle = '#63faff';
+        c.lineWidth = 2;
+        c.fill();
+        c.stroke();
+      }
     },
   };
 }

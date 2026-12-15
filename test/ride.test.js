@@ -45,8 +45,8 @@ test('two rides per participant survive restarts and PIN resets, independent of 
   game = create();
   assert.deepEqual((await request('session', { token })).ride, { used: true, remaining: 0, score: null });
   await request('ride-start', { token }, 409);
-  await request('ride-finish', { token, receipt, score: 86 }, 400);
-  await request('ride-finish', { token, receipt: other, score: 85 });
+  await request('ride-finish', { token, receipt, score: 152 }, 400);
+  await request('ride-finish', { token, receipt: other, score: 151 });
   await request('ride-finish', { token, receipt, score: 0 });
   await request('ride-finish', { token, receipt, score: 7 }, 409);
   const draw = await request('draw', { token });
@@ -54,7 +54,7 @@ test('two rides per participant survive restarts and PIN resets, independent of 
   assert.deepEqual((await request('draw', { token })).match, draw.match);
   await request('admin-resetpin', { id: a.id });
   const signedIn = await request('claim', { id: a.id, pin: '9012' });
-  assert.deepEqual(signedIn.ride, { used: true, remaining: 0, score: 85 });
+  assert.deepEqual(signedIn.ride, { used: true, remaining: 0, score: 151 });
   await request('ride-start', { token: signedIn.token }, 409);
   fs.writeFileSync(new FileStore(file).rideFile(b.id), '18'); // pre-upgrade ride
   const second = await request('claim', { id: b.id, pin: '1489' });
