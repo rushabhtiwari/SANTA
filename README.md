@@ -9,13 +9,15 @@ Add participants in the Host desk under **People**. To preload a fresh database,
 1. **Use this repository or a fork.** Keep the team list, admin key and game data out of Git.
 2. **Import it in Vercel.** In [vercel.com](https://vercel.com), choose **Add New → Project**, then pick the repository. Leave **Framework Preset** on **Other**, leave the build settings empty, and click **Deploy**.
 3. **Add the database.** Connect a dedicated Neon Postgres database to Production in the project's **Storage** tab. The API uses `DATABASE_URL` and creates its game table on first use. Existing Upstash Redis installations also work and take precedence when configured. Keep preview deployments separate from the office database.
-4. **Set the admin password.** Go to **Settings → Environment Variables** and add `ADMIN_KEY` with a password only you know.
+4. **Set the initial admin password.** Go to **Settings → Environment Variables** and add `ADMIN_KEY` with a strong initial password. Keep it configured because it also signs player sessions.
 5. **Redeploy.** Open **Deployments**, click **⋯** on the latest one, then **Redeploy**, so it picks up steps 3 and 4.
-6. **Open `https://<your-project>.vercel.app/admin`**, enter your `ADMIN_KEY`, add your team if needed, and click **Copy group message**. Paste that in your team group.
+6. **Open `https://<your-project>.vercel.app/admin`**, enter your initial password, and select **Password** to choose a private replacement. Sign in again, add your team if needed, and click **Copy group message**.
 
 If the site shows "No database connected", step 3 or 5 hasn't happened yet.
 
 ## Running the game
+
+The host can change the password at the bottom of the Host desk. Enter the current password and confirm a new one of 15 to 256 characters. Save it in a password manager. This signs out all host sessions and leaves the draw and player sessions intact. Host sessions also expire after 12 hours. After the first change, the server verifies the saved salted scrypt hash and the initial setup key no longer grants desk access. Hosting, database and repository permissions are managed separately.
 
 1. Everyone opens the link, finds their name, and creates a 4-digit PIN. The PIN stops anyone else from spinning as them.
 2. They can add a wishlist, hobbies, interests and favourite colour or skip straight to the draw. **My wishlist** lets them edit their clues later. Press **Start** to spin. The reels stop after five seconds or when the player presses **Stop**. Each player keeps the same giftee on subsequent logins.
@@ -68,7 +70,7 @@ You need [Node.js 18 or newer](https://nodejs.org). Nothing to install.
 node server.js
 ```
 
-Open `http://localhost:3000` (players) and `http://localhost:3000/admin` (Host desk). The admin key is printed in the terminal. Local games are saved in `data/state.json`, separate from the Vercel database.
+Open `http://localhost:3000` (players) and `http://localhost:3000/admin` (Host desk). The local initial password is in `data/admin-key.txt` unless you set `ADMIN_KEY`. Local games are saved in `data/state.json`, separate from the Vercel database.
 
 Local ride tickets and final scores are saved separately in `data/rides/`. Back up the entire `data/` directory to preserve them along with the draw. Restart the Node process after updating the backend. Run `node --test test/ride.test.js` to check the two-ride limit and leaderboard using an isolated temporary game.
 
@@ -76,7 +78,7 @@ Local ride tickets and final scores are saved separately in `data/rides/`. Back 
 
 Hosts can add names before the first spin, reset individual PINs and use **Clear all matches** to let everyone spin again. This preserves names, PINs, wishlists and Sleigh Ride records. The Host desk and API prohibit removing participants individually or in bulk.
 
-For PostgreSQL 14 or later, apply `db/protect-roster.sql` once after the `santa_games` table exists. This also prevents older deployments from overwriting the office game with a shortened roster.
+For PostgreSQL 14 or later, apply `db/protect-roster.sql` once after the `santa_games` table exists. Reapply it when upgrading from the single-key Host desk. At startup the upgraded API moves the original game, including its roster and draw, from `office` to `office-host` in one statement. Retired builds see an empty paused game. Use the upgraded build for subsequent releases.
 
 ## Files
 

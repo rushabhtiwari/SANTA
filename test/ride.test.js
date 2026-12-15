@@ -19,16 +19,18 @@ test('two rides per participant survive restarts and PIN resets, independent of 
   const adminKey = 'test-host';
   const create = () => createCore({ store: new FileStore(file), adminKey, seedNames: ['A', 'B'] });
   let game = create();
+  let hostSession;
   async function request(r, body, status = 200) {
     const result = await game.handle({
       r,
       body,
       method: body ? 'POST' : 'GET',
-      headers: r.startsWith('admin-') ? { 'x-admin-key': adminKey } : {},
+      headers: r.startsWith('admin-') ? { 'x-admin-session': hostSession } : {},
     });
     assert.equal(result.status, status, r);
     return JSON.parse(result.body);
   }
+  hostSession = (await request('admin-login', { password: adminKey })).session;
   const {
     names: [a, b],
   } = await request('names');

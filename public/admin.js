@@ -2,7 +2,8 @@
 (() => {
   const { h } = window.Memes;
   const $ = s => document.querySelector(s);
-  let key = sessionStorage.getItem('santa-admin') || '';
+  sessionStorage.removeItem('santa-admin'); // clear the old cached setup password
+  let session = sessionStorage.getItem('santa-host-session') || '';
   let data = null;
   let showMatches = false;
   let timer = null;
@@ -13,11 +14,13 @@
   let matchSnapshot = '';
 
   async function api(route, body) {
+    const sent = session;
     const res = await fetch(`/api/santa?r=${route}`, {
       method: body ? 'POST' : 'GET',
-      headers: { 'x-admin-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { ...(sent ? { 'x-admin-session': sent } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (res.status === 401 && sent && sent === session) showLogin('Your session ended. Sign in again.');
     if (route === 'admin-export' && res.ok) return res.blob();
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(json.error || 'Could not reach the server.'), { status: res.status });
@@ -57,14 +60,18 @@
     'Kisi ko bataana mat 🤫';
 
   /* ------------------------------------------------------------- auth */
-  function showLogin(msg = '') {
+  function showLogin(msg = '', notice = '') {
     clearInterval(timer);
-    key = '';
-    sessionStorage.removeItem('santa-admin');
+    session = '';
+    sessionStorage.removeItem('santa-host-session');
     data = null;
     showMatches = false;
     clearMatchesView();
     $('#a-people').replaceChildren();
+    $('#a-password-form').reset();
+    $('#a-password-error').textContent = '';
+    $('#a-key').value = '';
+    $('#a-login-notice').textContent = notice;
     $('#a-login').hidden = false;
     $('#a-dash').hidden = true;
     $('#a-logout').hidden = true;
@@ -74,24 +81,56 @@
 
   $('#a-login-form').addEventListener('submit', async e => {
     e.preventDefault();
-    key = $('#a-key').value.trim();
+    const btn = e.currentTarget.querySelector('button');
+    btn.disabled = true;
     try {
-      await load();
-      sessionStorage.setItem('santa-admin', key);
+      const result = await api('admin-login', { password: $('#a-key').value });
       $('#a-key').value = '';
+      session = result.session;
+      sessionStorage.setItem('santa-host-session', session);
+      await load();
     } catch (err) {
       showLogin(err.message);
+    } finally {
+      btn.disabled = false;
     }
   });
 
-  $('#a-logout').addEventListener('click', () => showLogin());
+  $('#a-logout').addEventListener('click', () => {
+    api('admin-logout', {}).catch(() => {});
+    showLogin();
+  });
+
+  $('#a-password-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const error = $('#a-password-error');
+    error.textContent = '';
+    const newPassword = $('#a-new').value;
+    const confirmPassword = $('#a-confirm').value;
+    if (newPassword !== confirmPassword) {
+      error.textContent = 'The new passwords don’t match.';
+      $('#a-confirm').focus();
+      return;
+    }
+    const btn = e.currentTarget.querySelector('button');
+    const sent = session;
+    btn.disabled = true;
+    try {
+      await api('admin-password', { password: $('#a-current').value, newPassword, confirmPassword });
+      if (session === sent) showLogin('', 'Password changed. Sign in with your new password.');
+    } catch (err) {
+      if (session === sent) error.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   /* ------------------------------------------------------------- data */
   async function load() {
-    const currentKey = key;
-    if (!currentKey) return;
+    const current = session;
+    if (!current) return;
     const result = await api('admin-state');
-    if (key !== currentKey) return;
+    if (session !== current) return;
     data = result;
     $('#a-login').hidden = true;
     $('#a-dash').hidden = false;
@@ -99,12 +138,10 @@
     render();
     clearInterval(timer);
     timer = setInterval(() => api('admin-state').then(d => {
-      if (key !== currentKey) return;
+      if (session !== current) return;
       data = d;
       render();
-    }).catch(err => {
-      if (err.status === 401 && key === currentKey) showLogin('Your admin key changed. Enter the new one.');
-    }), 5000);
+    }).catch(() => { /* retry temporary network failures on the next poll */ }), 5000);
   }
 
   const pill = (yes, yesText, noText, warn) =>
@@ -149,7 +186,7 @@
       wishlistContent.replaceChildren(status, details);
     } catch (err) {
       if (request !== selected || !wishlistDialog.open) return;
-      if (err.status === 401) return showLogin('Enter your admin key again.');
+      if (err.status === 401) return;
       wishlistContent.replaceChildren(h('p', {}, err.message),
         h('button', { type: 'button', class: 'mini', onclick: () => viewWishlist(person) }, 'Try again'));
     }
@@ -318,7 +355,7 @@
   });
 
   /* ------------------------------------------------------------- start */
-  if (key) load().catch(() => showLogin()); else showLogin();
+  if (session) load().catch(() => showLogin()); else showLogin();
 })();
 
 /* ---- highlight the section you are looking at in the desk nav */
@@ -326,12 +363,19 @@
   const links = [...document.querySelectorAll('#desk-nav a')];
   const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
   const mark = id => links.forEach(a => a.classList.toggle('is-here', a === byId.get(id)));
-  const seen = new Map();
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => seen.set(e.target.id, e.isIntersecting));
-    const first = [...byId.keys()].find(id => seen.get(id));
-    if (first) mark(first);
-  }, { rootMargin: '-80px 0px -55% 0px' });
-  byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  const sections = [...byId.keys()].map(id => document.getElementById(id));
+  function highlight() {
+    if (document.getElementById('a-dash').hidden) return;
+    const target = sections.find(el => '#' + el.id === location.hash);
+    if (target) {
+      const rect = target.getBoundingClientRect();
+      if (rect.top >= 60 && rect.bottom <= innerHeight + 1) return mark(target.id);
+    }
+    const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const here = bottom ? sections.at(-1) : sections.find(el => el.getBoundingClientRect().bottom > 130);
+    if (here) mark(here.id);
+  }
+  addEventListener('scroll', highlight, { passive: true });
+  new ResizeObserver(highlight).observe(document.getElementById('a-dash'));
   links.forEach(a => a.addEventListener('click', () => mark(a.getAttribute('href').slice(1))));
 })();

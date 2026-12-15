@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { createPool, postgresGame } = require('../lib/store-postgres');
+const { createPool, initGame, postgresGame } = require('../lib/store-postgres');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -29,6 +29,12 @@ test('office roster protection rejects older clients dropping one or all people'
       await db.query('ROLLBACK TO before_attempt');
     }
     await write([{ ...people[0], wishlist: { wishes: 'Book' } }, people[1], { id: 'c', name: 'Cara' }]);
+    const before = (await db.query("SELECT state FROM santa_games WHERE id='office'")).rows[0].state;
+    for (let i = 0; i < 2; i++) await initGame(db, 'office-host');
+    const games = (await db.query('SELECT state FROM santa_games ORDER BY id')).rows;
+    assert.deepEqual(games[0].state, { seeded: true, meta: { phase: 'closed', memes: [] } });
+    assert.deepEqual(games[1].state, before);
+    await assert.rejects(db.query("UPDATE santa_games SET state = '{}' WHERE id = 'office-host'"), { code: '23514' });
   } finally {
     await db.query('ROLLBACK');
     db.release();
@@ -75,7 +81,7 @@ test('Postgres serializes simultaneous draws and ride claims', {
   await Promise.all(players.map((token, i) =>
     send('wishlist', { token, wishlist: { wishes: 'Tea for ' + names[i].name } }).then(data)));
   const reopened = postgresGame(options);
-  const headers = { 'x-admin-key': options.adminKey };
+  const headers = { 'x-admin-session': data(await send('admin-login', { password: options.adminKey })).session };
   const roster = data(await reopened.handle({ method: 'GET', r: 'admin-state', headers })).people;
   assert.equal(roster.filter(p => p.wishlistVersion).length, 32);
   const owner = roster.find(p => p.name === matches[0]);
@@ -103,4 +109,14 @@ test('Postgres serializes simultaneous draws and ride claims', {
   const { scores } = data(await send('ride-leaderboard', { token }));
   assert.equal(scores.length, 32);
   assert.deepEqual(scores.map(row => row.score), [37, ...Array.from({ length: 31 }, (_, i) => 31 - i)]);
+  const newPassword = randomUUID();
+  const change = () => reopened.handle({ method: 'POST', r: 'admin-password', headers,
+    body: { password: options.adminKey, newPassword, confirmPassword: newPassword } });
+  const changes = await Promise.all([change(), change()]);
+  assert.deepEqual(changes.map(r => r.status).sort(), [200, 401]);
+  assert.equal((await send('admin-login', { password: options.adminKey })).status, 401);
+  const sessionId = data(await send('admin-login', { password: newPassword })).session;
+  const after = data(await game.handle({ method: 'GET', r: 'admin-state', headers: { 'x-admin-session': sessionId } }));
+  assert.deepEqual(after.people, roster);
+  assert.deepEqual(data(await send('ride-leaderboard', { token })).scores, scores);
 });

@@ -16,5 +16,5 @@ $$;
 
 CREATE OR REPLACE TRIGGER santa_protect_office_roster
 BEFORE UPDATE OF state ON santa_games
-FOR EACH ROW WHEN (OLD.id = 'office')
+FOR EACH ROW WHEN (OLD.id IN ('office', 'office-host'))
 EXECUTE FUNCTION santa_keep_roster();

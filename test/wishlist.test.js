@@ -14,12 +14,14 @@ test('32 Santas see only their outgoing match, including late clues and revision
   const seedNames = Array.from({ length: 32 }, (_, i) => 'Santa ' + i);
   const open = () => createCore({ store: new FileStore(file), adminKey: 'host', seedNames });
   let game = open();
+  let hostSession;
   async function send(r, body, status = 200) {
     const result = await game.handle({ r, body, method: body ? 'POST' : 'GET',
-      headers: r.startsWith('admin-') ? { 'x-admin-key': 'host' } : {} });
+      headers: r.startsWith('admin-') ? { 'x-admin-session': hostSession } : {} });
     assert.equal(result.status, status, r);
     return JSON.parse(result.body);
   }
+  hostSession = (await send('admin-login', { password: 'host' })).session;
   const { names } = await send('names');
   assert.equal(names.length, 32);
   await send('admin-remove', { id: names[0].id }, 403);

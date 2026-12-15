@@ -2,7 +2,7 @@
 /*
  * Vercel serverless function: every API call goes to /api/santa?r=<action>.
  * Needs two things set in the Vercel project:
- *   - ADMIN_KEY: the password for the Host desk
+ *   - ADMIN_KEY: initial Host desk password and stable player signing secret
  *   - Neon Postgres (DATABASE_URL) or Upstash Redis (KV_REST_API_URL / KV_REST_API_TOKEN)
  */
 const { createCore } = require('../lib/core');

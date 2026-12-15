@@ -129,6 +129,6 @@ server.listen(PORT, () => {
   console.log(`  Players:    http://localhost:${PORT}`);
   for (const ip of lan) console.log(`  On Wi-Fi:   http://${ip}:${PORT}`);
   console.log(`  Host desk:  http://localhost:${PORT}/admin`);
-  console.log(`  Admin key:  ${adminKey}`);
+  if (!process.env.ADMIN_KEY) console.log('  Initial Host desk password stored in data/admin-key.txt');
   console.log(`  Storage:    ${store instanceof RedisStore ? 'Upstash Redis' : path.join(DATA_DIR, 'state.json')}\n`);
 });
