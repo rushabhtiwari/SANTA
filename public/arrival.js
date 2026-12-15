@@ -1,4 +1,4 @@
-// Keep the entrance independent of the one-use Sleigh Ride game.
+// Keep the entrance independent of the limited Sleigh Ride attempts.
 const sleigh = document.querySelector('.sleigh');
 const screen = document.querySelector('#screen-id');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');

@@ -53,7 +53,7 @@
     `1. Open ${location.origin}\n` +
     '2. Find your name and set a 4-digit PIN (don’t forget it!)\n' +
     '3. Hit Start 🎰 and meet your giftee. Wait 5 seconds or press Stop early.\n' +
-    '4. Gift budget: ₹500\n\n' +
+    '4. Choose a gift worth at least ₹500.\n\n' +
     'Kisi ko bataana mat 🤫';
 
   /* ------------------------------------------------------------- auth */
@@ -208,7 +208,10 @@
     // People
     const locked = people.some(p => p.hasDrawn);
     $('#a-add-form').querySelectorAll('textarea, button[type=submit]').forEach(el => { el.disabled = locked; });
-    $('#a-add-error').textContent = locked ? 'The list is locked once someone has spun. Clear all matches to change it.' : '';
+    const lockNotice = 'The list is locked once someone has spun. Clear all matches to change it.';
+    const addError = $('#a-add-error');
+    if (locked) addError.textContent = lockNotice;
+    else if (addError.textContent === lockNotice) addError.textContent = '';
     const sorted = people.slice().sort((a, b) => a.name.localeCompare(b.name));
     $('#a-people').replaceChildren(...(sorted.length ? sorted.map(p => h('tr', {},
       h('td', {}, p.name),
@@ -261,6 +264,7 @@
     } catch (err) { toast(err.message, true); }
   });
 
+  $('#a-names').addEventListener('input', () => { $('#a-add-error').textContent = ''; });
   $('#a-add-form').addEventListener('submit', async e => {
     e.preventDefault();
     const names = $('#a-names').value;

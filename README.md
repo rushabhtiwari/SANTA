@@ -1,6 +1,6 @@
 # Santa Slot 🎅🎰
 
-A slot-machine Secret Santa for the office. Everyone opens one shared link, finds their name, sets a 4-digit PIN, presses **Start**, and the reels land on their giftee. The host sees every match on the Host desk and downloads them as an Excel sheet. Gift budget: ₹500.
+A slot-machine Secret Santa for the office. Everyone opens one shared link, finds their name, sets a 4-digit PIN, presses **Start**, and the reels land on their giftee. The host sees every match on the Host desk and downloads them as an Excel sheet. Minimum gift value is ₹500.
 
 Add participants in the Host desk under **People**. To preload a fresh database, set `SANTA_NAMES` to a comma-separated or newline-separated list before first use. Anyone who can open the player site can see the names.
 
@@ -45,8 +45,8 @@ These rules were tested by simulating 120 full games of 32 people all pressing S
 ## Christmas extras
 
 - Santa flies in on the name screen. Instrumental Jingle Bells and Deck the Halls play on the player screens and Host desk. If your browser blocks autoplay, tap the music note or interact with the page to start playback. The speaker button mutes the music and game sounds until the next page load. The entrance does not use a ride.
-- **Sleigh Ride** opens from the gamepad or by tapping Santa's sleigh. Preview it for free, then sign in and choose **Start my ride**. Each participant has one 30-second flight. Steer with the arrow keys, A and D, or tap one of three lanes to deliver presents through golden rings.
-- Starting consumes the ride, including if you leave early. The server records the attempt across devices and saves a completed score. A PIN reset or clearing matches keeps the ride used. A new participant record gets a fresh ride. The ride and its score have no effect on the gift draw.
+- **Sleigh Ride** opens from the gamepad or by tapping Santa's sleigh. Preview it for free, then sign in and choose **Start my ride**. Each participant gets two 60-second flights. Speed increases every second. A golden ring earns one point. Birds cost one of three hearts and up to two points, with a brief recovery window. The ride ends at zero hearts or when time runs out. Steer with the arrow keys, A and D, or tap one of three lanes to deliver presents through golden rings.
+- Starting consumes the ride, including if you leave early. The server records the attempt across devices and saves a completed score. A PIN reset or clearing matches keeps both attempts on record. Previous single-ride tickets count as the first attempt. Signed-in players see the leaderboard after playing. It shows each finisher’s best score, highest first, with shared ranks for ties. The ride and its score have no effect on the gift draw.
 - The moon button switches between cranberry dusk and moonlight on the player site and Host desk. This preference is saved in the browser.
 - The 3D village loads on demand, with a Canvas fallback when WebGL is unavailable. The artwork, fonts and Three.js are local. No build step is needed.
 - After the draw, **Gift ideas** cycles through suggestions. **Make gift tag** creates a 1400 × 880 PNG with the recipient’s name and a note. Notes stay in the browser and clear when the tag editor closes.
@@ -69,7 +69,7 @@ node server.js
 
 Open `http://localhost:3000` (players) and `http://localhost:3000/admin` (Host desk). The admin key is printed in the terminal. Local games are saved in `data/state.json`, separate from the Vercel database.
 
-Local ride tickets and final scores are saved separately in `data/rides/`. Back up the entire `data/` directory to preserve them along with the draw. Restart the Node process after updating the backend. Run `node --test test/ride.test.js` to check the one-ride rule using an isolated temporary game.
+Local ride tickets and final scores are saved separately in `data/rides/`. Back up the entire `data/` directory to preserve them along with the draw. Restart the Node process after updating the backend. Run `node --test test/ride.test.js` to check the two-ride limit and leaderboard using an isolated temporary game.
 
 ## Starting over
 

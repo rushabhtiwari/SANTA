@@ -1783,11 +1783,81 @@ dialog::backdrop {
 #best:empty {
   display: none;
 }
+#ride-menu:has(#standings:not([hidden])) {
+  background: linear-gradient(#101237bc, #29163bd9);
+  padding: 20px 16px;
+}
+#ride-menu:has(#standings:not([hidden])) h2 { font-size: clamp(30px, 6vw, 50px); }
+#ride-menu:has(#standings:not([hidden])) p { margin: 10px auto 4px; font-size: 16px; }
+#ride-menu:has(#standings:not([hidden])) #best { margin-top: 12px; font-size: 14px; }
+#standings {
+  width: min(410px, 100%);
+  margin: 10px auto 16px;
+  padding: 14px;
+  background: #fff7e8;
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 0 #d49549;
+  color: var(--ink);
+  text-shadow: none;
+  border-radius: 20px;
+}
+#standings h3 { font: 26px/1 var(--display); color: var(--cranberry); margin: 0; }
+#my-rank { margin: 5px 0 8px; color: var(--holly); font-size: 14px; font-weight: 900; }
+#ride-scores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: clamp(100px, 25svh, 198px);
+  overflow-y: auto;
+  scrollbar-color: var(--cranberry) transparent;
+}
+#ride-scores li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) auto;
+  text-align: left;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 7px;
+  border-top: 1px dashed #dfbea1;
+  font-size: 15px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+#ride-scores b { color: var(--cranberry-deep); font-weight: 950; }
+#ride-scores li:first-child b { color: #90530c; }
+#ride-scores .my-score { background: #dcf3dd; color: var(--holly); }
+#ride-menu > * { flex-shrink: 0; }
+@media (max-height: 515px) and (min-width: 560px) {
+  #ride #ride-menu:has(#standings:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: repeat(5, auto);
+    align-content: safe center;
+    justify-items: center;
+    padding: 12px 58px 12px 16px;
+    column-gap: 14px;
+  }
+  #ride-menu:has(#standings:not([hidden])) > :not(#standings) { grid-column: 1; }
+  #ride #standings {
+    grid-area: 1 / 2 / 6 / 3;
+    margin: 0;
+    padding: 10px;
+  }
+  #ride #standings h3 { font-size: 21px; }
+  #ride #ride-scores { max-height: 49svh; }
+  #ride #ride-scores li { font-size: 13px; padding-inline: 2px; }
+  #ride #ride-menu:has(#standings:not([hidden])) p { font-size: 14px; margin: 7px auto; }
+  #ride #ride-menu:has(#standings:not([hidden])) h2 { font-size: 29px; }
+  #ride #ride-menu:has(#standings:not([hidden])) #best { font-size: 12px; padding: 4px; margin-top: 8px; }
+}
 #scoreboard {
   position: absolute;
   top: 14px;
   left: 12px;
+  right: 64px;
   display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
   gap: 8px;
   font-size: 17px;
   font-weight: 950;
@@ -1797,6 +1867,27 @@ dialog::backdrop {
   border-radius: 20px;
   padding: 7px 14px;
   background: #110d38bb;
+}
+#health { color: #ff778a; letter-spacing: 2px; }
+#delivered { color: #ffdf76; }
+#speed { color: #a1f5ff; }
+#scoreboard .urgent { background: #a91a3b; }
+#sky.hit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 48px 10px #ef245695;
+}
+#game-note.damage { color: #ffced5; }
+#game-note:not(:empty) {
+  font-size: clamp(22px, 4vw, 32px);
+  top: 16%;
+}
+@media (max-width: 480px) {
+  #ride #scoreboard { font-size: 14px; gap: 4px; left: 8px; top: 18px; }
+  #ride #scoreboard span { padding: 6px 7px; }
+  #health { letter-spacing: 0; }
 }
 #game-note {
   position: absolute;
@@ -2612,6 +2703,34 @@ body {
 #wish-form h2 { font: 38px/1 var(--display); color: var(--cranberry); margin: 0; }
 #wish-form > p { margin: 10px auto; font-size: 15px; }
 #wish-form .field { display: block; text-align: left; font-weight: 900; margin: 10px 0; }
+.wish-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#wish-form #gift-minimum {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #16563e;
+  background: #e3f3df;
+  border: 1px solid #a4cdab;
+  border-radius: 6px 14px 14px 6px;
+  padding: 2px 9px 2px 7px;
+}
+#gift-minimum::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--holly);
+  margin-right: 2px;
+}
 #wish-form :is(input, textarea) { display: block; padding: 10px 12px; margin-top: 4px; font: 650 16px/1.3 Nunito, sans-serif; resize: vertical; }
 .wish-meme, .wish-actions { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .wish-meme {

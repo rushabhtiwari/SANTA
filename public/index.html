@@ -118,7 +118,7 @@
                   <path
                     d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C11-1 1 2 6 7q1 1 6 1C13-1 23 2 18 7q-1 1-6 1"
                   /></svg
-                >₹500 budget</span
+                >₹500 minimum</span
               >
             </div>
             <div class="search">
@@ -189,9 +189,13 @@
             </picture>
             <div>Santa ko hint de do,<br />warna phir se mug milega!</div>
           </div>
-          <label class="field">My wishlist
-            <textarea name="wishes" maxlength="600" rows="3" placeholder="I’d love a book, a coffee mug… Surprise me with something cosy!"></textarea>
-          </label>
+          <div class="field">
+            <div class="wish-label">
+              <label for="wishes">My wishlist</label>
+              <span id="gift-minimum">Minimum gift <b>₹500</b></span>
+            </div>
+            <textarea id="wishes" name="wishes" aria-describedby="gift-minimum" maxlength="600" rows="3" placeholder="I’d love a book, a coffee mug… Surprise me with something cosy!"></textarea>
+          </div>
           <label class="field">Hobbies<input name="hobbies" maxlength="180" placeholder="Sketching, baking, badminton" /></label>
           <label class="field">Interests<input name="interests" maxlength="180" placeholder="Mysteries, plants, indie music" /></label>
           <label class="field">Favourite colour<input name="color" maxlength="60" placeholder="Forest green" /></label>
@@ -264,7 +268,7 @@
           <div id="reaction" class="reaction"></div>
 
           <div class="reveal-foot">
-            <p>Keep it secret. Your gift budget is <b>₹500</b>.</p>
+            <p>Keep it secret. Choose a gift worth <b>at least ₹500</b>.</p>
             <div class="reveal-buttons">
               <button class="btn btn-red" id="ideas">
                 <svg class="icon gift" viewBox="0 0 24 24" aria-hidden="true">
@@ -310,12 +314,12 @@
           yourself.
         </li>
         <li>
-          <b>Keep it secret</b>Pick a gift within ₹500. Sign back in to see your match and any new gift clues.
+          <b>Keep it secret</b>Pick a gift worth at least ₹500. Sign back in to see your match and any new gift clues.
         </li>
       </ol>
       <button class="btn btn-red close-guide">Got it!</button>
       <p>
-        Each participant gets one <button data-ride>Sleigh Ride</button> after signing in. It won’t change
+        Each participant gets two chances at <button data-ride>Sleigh Ride</button> after signing in. It won’t change
         your match.
       </p>
     </dialog>
@@ -351,12 +355,20 @@
         <svg class="icon x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18" /></svg>
       </button>
       <div id="sky"></div>
-      <div id="scoreboard" hidden><span id="delivered"></span><span id="clock"></span></div>
+      <div id="scoreboard" hidden>
+        <span id="health" role="img"></span><span id="delivered"></span><span id="clock"></span>
+        <span id="speed"></span>
+      </div>
       <div id="game-note" role="status"></div>
       <div id="ride-menu">
         <h2>Sleigh Ride</h2>
-        <p id="instructions">Fly through the golden rings to deliver gifts in 30 seconds.</p>
-        <p class="keys">Use ← → or tap a lane to steer</p>
+        <p id="instructions"></p>
+        <p class="keys">Steer with ← →, A / D or tap a lane</p>
+        <section id="standings" aria-labelledby="standings-heading" hidden>
+          <h3 id="standings-heading">Sleigh leaderboard</h3>
+          <div id="my-rank"></div>
+          <ol id="ride-scores" tabindex="0" aria-label="Highest to lowest best score"></ol>
+        </section>
         <button id="go" class="btn btn-gold">Let’s fly!</button>
         <div id="best"></div>
       </div>

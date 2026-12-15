@@ -1,145 +1,133 @@
-// One server-authorized flight per participant, shared by both renderers.
-const laneWidth = 3.65;
-const flight = 30;
-const $ = (id) => document.getElementById(id);
+import { advance, distanceAt, duration, laneWidth, maxHealth, newFlight, speedAt } from './flight.mjs';
+
+const $ = id => document.getElementById(id);
+const instructions = 'Fly through gold rings for 1 point each. Dodge the purple birds! Each hit costs a heart and 2 points. You have 60 seconds and get faster every second.';
 
 export async function setup(dialog) {
   const { Sound } = window.FX;
-  const sky = $('sky'),
-    menu = $('ride-menu'),
-    start = $('go'),
-    note = $('game-note');
+  const sky = $('sky'), menu = $('ride-menu'), start = $('go'), note = $('game-note');
+  const controls = dialog.querySelector('.keys');
   let scene;
   try {
     const { makeVillage } = await import('./village.js');
     scene = makeVillage(sky);
   } catch {
-    // Keep the ride playable on phones and browsers with WebGL disabled.
     scene = await simpleScene(sky);
   }
-  let playing, frame, last, remaining, points, lane, x, gates, streak, flash;
-  let saveScore,
-    generation = 0;
-  const controls = dialog.querySelector('.keys');
-  const action = (label, fn) => {
+  let state, frame, started, access, saveScore;
+  let playing = false, generation = 0, noteUntil = 0;
+  let rankingTimer;
+  const standings = $('standings'), scores = $('ride-scores');
+
+  function hideStandings() {
+    clearTimeout(rankingTimer);
+    standings.hidden = true;
+    scores.replaceChildren();
+    $('my-rank').textContent = '';
+  }
+  async function loadStandings(version) {
+    const active = () => version === generation && dialog.open && !standings.hidden;
+    try {
+      const { scores: rows } = await access.leaderboard();
+      if (!active()) return;
+      const mine = rows.find(row => row.me);
+      $('my-rank').textContent = mine ? 'Your rank: #' + mine.rank + ' of ' + rows.length
+        : rows.length ? 'Best score per player' : 'No completed rides yet';
+      const { h } = window.Memes;
+      const scroll = scores.scrollTop;
+      scores.replaceChildren(...rows.map(row => h('li', { class: row.me ? 'my-score' : '' },
+        h('b', {}, '#' + row.rank), h('span', {}, row.name), h('strong', {}, row.score + ' pts'))));
+      scores.scrollTop = scroll;
+    } catch {
+      if (active()) $('my-rank').textContent = 'Couldn’t refresh scores. Retrying…';
+    }
+    if (active()) rankingTimer = setTimeout(() => loadStandings(version), 15000);
+  }
+
+  function action(label, fn) {
     start.disabled = false;
     start.textContent = label;
     start.onclick = fn;
     start.focus({ preventScroll: true });
-  };
-  const score = () => ($('delivered').textContent = '🎁 ' + points + ' delivered');
+  }
+  function setText(id, text) {
+    const element = $(id);
+    if (element.textContent !== text) element.textContent = text;
+  }
+  function updateHud() {
+    const { health, time, points } = state;
+    setText('health', '♥'.repeat(health) + '♡'.repeat(maxHealth - health));
+    if ($('health').dataset.count !== String(health)) {
+      $('health').dataset.count = health;
+      $('health').setAttribute('aria-label', health + ' hearts remaining');
+    }
+    setText('delivered', points + (points === 1 ? ' pt' : ' pts'));
+    setText('clock', Math.ceil(duration - time) + 's');
+    setText('speed', (speedAt(time) / speedAt(0)).toFixed(2) + '×');
+    sky.classList.toggle('hit', state.protectedUntil > time);
+    $('clock').classList.toggle('urgent', time >= duration - 10);
+  }
   function reset() {
-    remaining = flight;
-    points = streak = lane = x = flash = 0;
-    gates = Array.from({ length: 5 }, (_, i) => ({
-      lane: i === 0 ? 0 : randomLane(),
-      z: -30 - i * 20,
-      done: false,
-    }));
+    state = newFlight();
+    noteUntil = 0;
     note.textContent = '';
-    score();
-    $('clock').textContent = '30s';
     scene.reset();
-    scene.draw(x, gates, 0, 0, 0);
+    scene.draw(0, state.gates, 0, 0, 0);
+    updateHud();
   }
-  function randomLane() {
-    return Math.floor(Math.random() * 3) - 1;
-  }
-  function showResult(points) {
+  function showMenu(ride, result = '') {
+    hideStandings();
     menu.hidden = false;
+    menu.scrollTop = 0;
     controls.hidden = true;
     $('scoreboard').hidden = true;
+    sky.classList.remove('hit');
     note.textContent = '';
-    $('instructions').textContent =
-      points == null
-        ? 'Your Sleigh Ride has already been used.'
-        : points +
-          (points === 1 ? ' gift delivered!' : ' gifts delivered!') +
-          (points >= 20
-            ? ' North Pole legend.'
-            : points >= 10
-              ? ' Santa just approved your leave.'
-              : ' Thanks for flying with us!');
-    $('best').textContent = 'One ride per person · Your Secret Santa match is separate.';
-    action('Back to Santa Slot', () => dialog.close());
+    $('instructions').textContent = result || instructions;
+    if (!access.signedIn) {
+      $('best').textContent = 'Two rides per person. Sign in to fly.';
+      return action('Choose my name', access.signIn);
+    }
+    if (ride.remaining < 2) {
+      standings.hidden = false;
+      $('my-rank').textContent = 'Loading scores…';
+      loadStandings(generation);
+    }
+    const best = ride.score == null ? '' : 'Best score: ' + ride.score + ' · ';
+    if (ride.remaining === 0) {
+      $('instructions').textContent = result || 'Both rides are complete. Thanks for flying with us!';
+      $('best').textContent = best + 'No rides left';
+      return action('Back to Santa Slot', () => dialog.close());
+    }
+    controls.hidden = !!result;
+    $('best').textContent = best + (ride.remaining === 2 ? '2 rides left' : '1 ride left') +
+      '. Closing or refreshing ends your ride.';
+    action(ride.remaining === 2 ? 'Start my ride' : 'Start final ride', begin);
   }
-  function open(access) {
-    const version = ++generation;
+  function open(player) {
+    generation++;
+    access = player;
     cancelAnimationFrame(frame);
     playing = false;
     reset();
-    if (!access.signedIn) {
-      $('best').textContent = 'One ride per person. Sign in with your name and PIN first.';
-      return action('Choose my name', access.signIn);
-    }
-    if (access.ride?.used) return showResult(access.ride.score);
-    controls.hidden = false;
-    $('best').textContent = 'One ride only. Closing or refreshing ends your turn.';
-    action('Start my ride', async () => {
-      start.disabled = true;
-      start.textContent = 'Getting ready…';
-      try {
-        const save = await access.start();
-        if (generation !== version || !dialog.open) return;
-        saveScore = save;
-        begin();
-      } catch (err) {
-        if (generation !== version || !dialog.open) return;
-        if (err.status === 409) return showResult(err.data?.ride?.score);
-        $('instructions').textContent = err.message;
-        action('Go back', () => dialog.close());
-      }
-    });
+    showMenu(access.ride);
   }
-  async function finish() {
-    playing = false;
-    const version = generation;
-    Sound.jackpot();
-    showResult(points);
+  async function begin() {
+    const version = ++generation;
+    hideStandings();
+    start.disabled = true;
+    start.textContent = 'Getting ready…';
     try {
-      await saveScore(points);
-    } catch {
-      if (version === generation)
-        $('best').textContent = 'Your ride ended, but the score could not be saved.';
+      const save = await access.start();
+      if (generation !== version || !dialog.open) return;
+      saveScore = save;
+    } catch (err) {
+      if (generation !== version || !dialog.open) return;
+      if (err.status === 409 && err.data?.ride) return showMenu(err.data.ride);
+      $('instructions').textContent = err.message;
+      action('Go back', () => dialog.close());
+      return;
     }
-  }
-  function tick(now) {
-    if (!playing || !dialog.open) return;
-    const dt = Math.max(0, Math.min(0.2, (now - last) / 1000));
-    last = now;
-    remaining = Math.max(0, remaining - dt);
-    $('clock').textContent = Math.ceil(remaining) + 's';
-    const dx = lane * laneWidth - x;
-    x += dx * (1 - Math.exp(-dt * 13));
-    const travel = dt * (14 + (flight - remaining) * 0.34);
-    flash -= dt;
-    if (flash <= 0) note.textContent = '';
-    for (const g of gates) {
-      g.z += travel;
-      if (!g.done && g.z >= -1) {
-        g.done = true;
-        if (Math.abs(x - g.lane * laneWidth) < 1.85) {
-          streak++;
-          points++;
-          score();
-          Sound.tone(660 + Math.min(streak, 8) * 55, 0.36);
-          Sound.tone(1320, 0.32, { when: 0.08, gain: 0.05 });
-          note.textContent = streak > 1 ? streak + ' in a row!' : '+1 gift';
-          flash = 0.58;
-          scene.deliver(x);
-        } else streak = 0;
-      }
-      if (g.z > 7) {
-        g.z -= gates.length * 20;
-        g.lane = randomLane();
-        g.done = false;
-      }
-    }
-    scene.draw(x, gates, travel, dx, flight - remaining);
-    if (!remaining) finish();
-    else frame = requestAnimationFrame(tick);
-  }
-  function begin() {
     reset();
     playing = true;
     menu.hidden = true;
@@ -147,37 +135,119 @@ export async function setup(dialog) {
     sky.focus({ preventScroll: true });
     $('scoreboard').hidden = false;
     Sound.start();
-    last = performance.now();
+    started = performance.now();
     frame = requestAnimationFrame(tick);
   }
-  dialog.addEventListener('keydown', (e) => {
+  async function finish() {
+    playing = false;
+    const version = generation;
+    const result = (state.health ? 'Time’s up! ' : 'Out of hearts! ') + state.points +
+      (state.points === 1 ? ' point' : ' points') + ' in ' + Math.ceil(state.time) + ' seconds.';
+    if (state.health) Sound.jackpot();
+    note.textContent = '';
+    sky.classList.remove('hit');
+    $('scoreboard').hidden = true;
+    menu.hidden = false;
+    controls.hidden = true;
+    $('instructions').textContent = result;
+    $('best').textContent = '';
+    start.textContent = 'Saving…';
+    start.disabled = true;
+    try {
+      const ride = await saveScore(state.points);
+      if (version === generation && dialog.open) showMenu(ride, result);
+    } catch {
+      if (version !== generation || !dialog.open) return;
+      $('best').textContent = 'Score could not be saved. Reopen the game to check remaining rides.';
+      action('Back to Santa Slot', () => dialog.close());
+    }
+  }
+  function tick(now) {
+    if (!playing || !dialog.open) return;
+    const before = distanceAt(state.time);
+    const event = advance(state, (now - started) / 1000);
+    if (event) {
+      const hit = event.kind === 'hit';
+      note.classList.toggle('damage', hit);
+      if (hit) {
+        Sound.buzz();
+        note.textContent = '−1 ♥' + (event.loss ? '  −' + event.loss + (event.loss === 1 ? ' pt' : ' pts') : '');
+      } else {
+        Sound.tone(660 + Math.min(state.streak, 8) * 55, 0.36);
+        Sound.tone(1320, 0.32, { when: 0.08, gain: 0.05 });
+        note.textContent = state.streak > 1 ? state.streak + ' in a row!' : '+1 point';
+        scene.deliver(event.x);
+      }
+      noteUntil = state.time + (hit ? 0.85 : 0.42);
+    } else if (state.time >= noteUntil && note.textContent) note.textContent = '';
+    updateHud();
+    scene.draw(state.x, state.gates, distanceAt(state.time) - before, state.lane * laneWidth - state.x, state.time);
+    if (state.ended) finish();
+    else frame = requestAnimationFrame(tick);
+  }
+  dialog.addEventListener('keydown', e => {
     if (!playing) return;
-    const direction = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 }[e.key];
+    const direction = { arrowleft: -1, arrowright: 1, a: -1, d: 1 }[e.key.toLowerCase()];
     if (!direction) return;
     e.preventDefault();
-    lane = Math.max(-1, Math.min(1, lane + direction));
+    state.lane = Math.max(-1, Math.min(1, state.lane + direction));
   });
-  const steer = (e) => {
+  const steer = e => {
     if (!playing) return;
     const box = sky.getBoundingClientRect();
-    lane = Math.max(-1, Math.min(1, Math.floor(((e.clientX - box.left) / box.width) * 3) - 1));
+    state.lane = Math.max(-1, Math.min(1, Math.floor(((e.clientX - box.left) / box.width) * 3) - 1));
   };
   sky.onpointerdown = steer;
-  sky.onpointermove = (e) => {
-    if (e.buttons) steer(e);
-  };
+  sky.onpointermove = e => { if (e.buttons) steer(e); };
   dialog.addEventListener('close', () => {
     generation++;
+    hideStandings();
     playing = false;
     cancelAnimationFrame(frame);
   });
-  document.addEventListener('visibilitychange', () => {
-    last = performance.now();
-  });
   new ResizeObserver(() => {
-    if (dialog.open && !playing && gates) scene.draw(x, gates, 0, 0, 0);
+    if (dialog.open && !playing && state) scene.draw(state.x, state.gates, 0, 0, state.time);
   }).observe(sky);
   return { open };
+}
+
+// Same red warning circle, purple feathers and flapping wings as the 3D birds.
+function drawBird(c, x, y, radius, time) {
+  c.save();
+  c.translate(x, y + Math.sin(time * 13) * radius * 0.08);
+  c.scale(radius, radius);
+  const oval = (color, x, y, w, h) => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.ellipse(x, y, w, h, 0, 0, 2 * Math.PI);
+    c.fill();
+  };
+  c.strokeStyle = '#ff5365';
+  c.lineWidth = 0.08;
+  c.beginPath();
+  c.arc(0, 0, 0.94, 0, 2 * Math.PI);
+  c.stroke();
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(side, 1);
+    c.translate(0.35, 0);
+    c.rotate(Math.sin(time * 13) * 0.88);
+    oval('#a973ff', 0.38, 0, 0.52, 0.16);
+    c.restore();
+  }
+  oval('#472582', 0, 0, 0.57, 0.56);
+  oval('#cebcff', 0, 0.22, 0.43, 0.32);
+  for (const side of [-1, 1]) {
+    oval('#fffcea', side * 0.2, -0.12, 0.17, 0.19);
+    oval('#211429', side * 0.16, -0.1, 0.064, 0.09);
+  }
+  c.fillStyle = '#ffac2c';
+  c.beginPath();
+  c.moveTo(-0.18, 0.04);
+  c.lineTo(0.18, 0.04);
+  c.lineTo(0, 0.26);
+  c.fill();
+  c.restore();
 }
 
 async function simpleScene(sky) {
@@ -206,10 +276,12 @@ async function simpleScene(sky) {
         if (g.done) continue;
         const depth = 13 / (13 - g.z),
           r = 1.6 * scale * depth;
+        const y = h * (0.28 + 0.41 * depth);
+        for (const lane of g.birds) drawBird(c, w / 2 + lane * laneWidth * scale * depth, y, r, time);
         c.strokeStyle = '#ffd44e';
         c.lineWidth = Math.max(2, r * 0.1);
         c.beginPath();
-        c.arc(w / 2 + g.lane * laneWidth * scale * depth, h * (0.28 + 0.41 * depth), r, 0, 2 * Math.PI);
+        c.arc(w / 2 + g.lane * laneWidth * scale * depth, y, r, 0, 2 * Math.PI);
         c.stroke();
       }
       c.drawImage(images[1], w / 2 + (x - 1.5) * scale, h * 0.69 - scale, 3 * scale, 2 * scale);

@@ -150,38 +150,44 @@
     rideDialog.showModal();
     $('#ride-menu').hidden = false;
     $('#scoreboard').hidden = true;
+    $('#standings').hidden = true;
     $('#game-note').textContent = '';
     $('#best').textContent = '';
-    $('#instructions').textContent = 'Fly through the golden rings to deliver gifts in 30 seconds.';
+    $('#instructions').textContent = '';
     $('.keys', rideDialog).hidden = true;
     go.disabled = true;
     go.textContent = 'Loading…';
     try {
-      game ||= import('/ride.js').then(module => module.setup(rideDialog));
-      const controller = await game;
-      if (!rideDialog.open) return;
+      game ||= import('/ride.js').then(module => module.setup(rideDialog)).catch(err => {
+        game = null;
+        throw err;
+      });
+      const [controller, latest] = await Promise.all([game, player ? api('session', { token }) : null]);
+      if (!rideDialog.open || token !== session.token) return;
       controller.open({
         signedIn: !!player,
-        ride: player?.ride,
+        ride: latest?.ride,
+        leaderboard: () => api('ride-leaderboard', { token }),
         signIn() {
           requestRideAfterLogin = true;
           rideDialog.close();
           ($('#step-name').hidden ? $('#pin') : $('#name-search')).focus();
-          toast('Sign in to unlock your one Sleigh Ride.');
+          toast('Sign in to unlock your two rides.');
         },
         async start() {
           if (!player || !token || token !== session.token) throw new Error('Sign in again before starting.');
-          const {receipt} = await api('ride-start', {token});
+          const {receipt, ride} = await api('ride-start', {token});
           if (!receipt) throw new Error('Sleigh Ride is unavailable. Please try again later.');
-          if (token === session.token && view) view.ride = {used:true, score:null};
+          if (token === session.token && view) view.ride = ride;
           return async score => {
             const result = await api('ride-finish', {token,receipt,score});
             if (token === session.token && view) view.ride = result.ride;
+            return result.ride;
           };
         }
       });
-    } catch {
-      game = null;
+    } catch (err) {
+      if (err.status === 401) { rideDialog.close(); logout(); return; }
       $('#instructions').textContent = 'Couldn’t load the sleigh. Close this window and try again.';
       go.textContent = 'Unavailable';
     }
@@ -616,6 +622,8 @@
       reelNames = makeSequence(names);
       reels.main.setItems(reelNames.slice());
     } catch (err) {
+      if (current !== 'spin' || token !== session.token || spinState !== 'idle') return;
+      if (err.status === 401) logout();
       toast(err.message, true);
     }
   }
@@ -713,6 +721,11 @@
       $('#screen-spin [data-wishes]').disabled = false;
       $('#logout').disabled = false;
       setBtn('Start');
+      if (err.status === 401) {
+        logout();
+        toast(err.message, true);
+        return;
+      }
       if (err.status === 409) { await refresh(); if (current === 'spin' && view.stats.phase !== 'draw') renderWait(); }
       return;
     }

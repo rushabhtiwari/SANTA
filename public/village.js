@@ -1,4 +1,5 @@
 import * as T from './vendor/three.js';
+import { gateCount, laneWidth } from './flight.mjs';
 
 // The sleigh stays near the origin and the village loops below it.
 export function makeVillage(container) {
@@ -232,7 +233,29 @@ export function makeVillage(container) {
     }
   }
   const ringGeo = new T.TorusGeometry(1.7, 0.089, 10, 48);
-  const rings = Array.from({ length: 5 }, () => {
+  // Purple snowbirds face the sleigh. Pivot each wing at the shoulder.
+  const hazard = luminous(0xff5365);
+  const warningHoop = new T.TorusGeometry(1.48, 0.052, 6, 36);
+  function bird() {
+    const body = group(scene);
+    const feathers = 0x42257d;
+    mesh(body, warningHoop, hazard, 0, 0, -0.48);
+    ball(body, feathers, 0, 0, 0, 0.8, 0.77, 0.69);
+    ball(body, 0xcebcff, 0, -0.25, 0.35, 0.6, 0.49, 0.36);
+    cone(body, 0xff981c, 0, -0.08, 0.85, 0.24, 0.56).rotation.x = Math.PI / 2;
+    const wings = [];
+    for (const side of [-1, 1]) {
+      ball(body, cream, side * 0.29, 0.22, 0.57, 0.255, 0.26, 0.15);
+      ball(body, 0x211429, side * 0.24, 0.19, 0.72, 0.088, 0.12, 0.05);
+      box(body, 0x2b1949, side * 0.29, 0.415, 0.71, 0.58, 0.115, 0.12).rotation.z = side * 0.38;
+      const wing = group(body, side * 0.6, 0, 0);
+      ball(wing, 0x6935bd, side * 0.4, 0, 0, 0.6, 0.17, 0.41);
+      ball(wing, 0xa56eff, side * 0.72, -0.07, -0.11, 0.45, 0.09, 0.21);
+      wings.push(wing);
+    }
+    return { body, wings };
+  }
+  const rings = Array.from({ length: gateCount }, () => {
     const ring = group(scene);
     mesh(ring, ringGeo, gold, 0, 0, 0);
     for (let i = 0; i < 16; i++) {
@@ -241,7 +264,7 @@ export function makeVillage(container) {
     }
     const parcel = gift(ring, 0, 0, 0, crimson);
     parcel.scale.setScalar(1.7);
-    return { ring, parcel };
+    return { ring, parcel, flock: [bird(), bird()] };
   });
   const drops = Array.from({ length: 4 }, () => gift(scene, 0, 0, 0, 0x00aa65));
   const sparkles = Array.from({ length: 26 }, () => ball(scene, warm, 0, 0, 0, 0.066));
@@ -290,12 +313,21 @@ export function makeVillage(container) {
       legs.forEach(
         (leg, i) => (leg.rotation.x = Math.sin(time * 8 + (i % 2) * Math.PI) * 0.6 + (i % 2 ? 0.38 : -0.45)),
       );
-      gates.forEach(({ z, lane, done }, i) => {
-        const { ring, parcel } = rings[i];
+      gates.forEach(({ z, lane, done, birds }, i) => {
+        const { ring, parcel, flock } = rings[i];
         ring.visible = !done;
-        ring.position.set(lane * 3.65, 6.25, z);
+        ring.position.set(lane * laneWidth, 6.25, z);
         parcel.rotation.set(0.3, time * 2, 0.23);
         ring.rotation.z = time * 0.5;
+        flock.forEach(({ body, wings }, j) => {
+          body.visible = !done && j < birds.length;
+          if (!body.visible) return;
+          const phase = time * 13 + i * 2 + j;
+          body.position.set(birds[j] * laneWidth, 6.3 + Math.sin(phase) * 0.14, z);
+          body.rotation.y = -birds[j] * 0.15;
+          wings[1].rotation.z = 0.9 * Math.sin(phase);
+          wings[0].rotation.z = -wings[1].rotation.z;
+        });
       });
       for (const drop of drops)
         if (drop.visible) {
