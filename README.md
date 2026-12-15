@@ -18,11 +18,13 @@ If the site shows "No database connected", step 3 or 5 hasn't happened yet.
 ## Running the game
 
 1. Everyone opens the link, finds their name, and creates a 4-digit PIN. The PIN stops anyone else from spinning as them.
-2. They go straight to the slot machine, press **Start** and see their giftee. A five-second timer triggers the stop automatically. Press **Stop** to finish sooner. The result is final: refreshing or logging in again always shows the same giftee.
+2. They can add a wishlist, hobbies, interests and favourite colour or skip straight to the draw. **My wishlist** lets them edit their clues later. Press **Start** to spin. The reels stop after five seconds or when the player presses **Stop**. Each player keeps the same giftee on subsequent logins.
 3. Each match appears on the Host desk right away. Watch the **joined** and **spun** counters.
 4. When everyone has spun, the Host desk says **All matched** and **Download Excel** gives you the final sheet: **Matches** (each Secret Santa and who they gift to) and **Status** (who joined and who has spun).
 
-The draw is open from the start. If you'd rather everyone spins together at a set time, click **Pause the draw** first; people who join see a waiting room and move to the machine automatically when you click **Open the draw**.
+Only the assigned Santa and the author can read a wishlist in the app. Saving clues immediately makes them available, even before the author spins. The match screen checks every 15 seconds and when the tab becomes visible. New or changed clues stay unread across logins until the Santa selects **Mark as read**. With the app closed, the alert appears on the next visit.
+
+The draw is open from the start. To have everyone spin together, click **Pause the draw** first. Players enter a waiting room and move to the machine automatically when you click **Open the draw**.
 
 **Someone forgot their PIN, or someone else picked their name first?** Click **Reset PIN** next to their name. They set a new one; their match stays.
 

@@ -37,8 +37,14 @@ test('Postgres serializes simultaneous draws and ride claims', {
     data(await send('draw', { token })).match.name));
   assert.equal(new Set(matches).size, 32);
   assert.ok(matches.every((name, i) => name !== names[i].name));
+  await Promise.all(players.map((token, i) =>
+    send('wishlist', { token, wishlist: { wishes: 'Tea for ' + names[i].name } }).then(data)));
   const reopened = postgresGame(options);
   const session = data(await reopened.handle({ method: 'POST', r: 'session', body: { token }, headers: {} }));
   assert.equal(session.match.name, matches[0]);
+  assert.equal(session.match.wishlist.wishes, 'Tea for ' + matches[0]);
+  assert.equal(session.match.unread, true);
+  data(await send('wishlist-seen', { token, version: session.match.wishlist.version }));
+  assert.equal(data(await send('session', { token })).match.unread, false);
   assert.deepEqual(session.ride, { used: true, score: 4 });
 });

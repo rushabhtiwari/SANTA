@@ -89,12 +89,19 @@
 
   async function refresh() {
     const token = session.token;
+    const previous = view;
     if (!token) return;
     try {
       const latest = await api('session', { token });
-      if (token !== session.token) return;
+      if (token !== session.token || view !== previous || current === 'wishes') return;
       view = latest;
+      if (current === 'reveal') {
+        if (latest.match?.name !== previous.match?.name) return route();
+        if (latest.match.wishlist?.version !== previous.match.wishlist?.version ||
+            latest.match.unread !== previous.match.unread) renderClues();
+      }
       if (current === 'wait') {
+        if (view.match) return route();
         if (view.stats.phase === 'draw') {
           notify('The draw is open 🎰', 'Chalo, apna giftee dhoondo.');
           Sound.pop();
@@ -108,6 +115,17 @@
 
   function logout() {
     hidePush();
+    $('#wish-form').reset();
+    $('#gift-clues').replaceChildren();
+    $('#giftee-name').textContent = '';
+    $('#pin').value = $('#pin2').value = '';
+    $('#spin-caption').textContent = '';
+    reels?.main.setItems(['· · ·']);
+    const tag = $('#tag-image');
+    tag.getContext('2d').clearRect(0, 0, tag.width, tag.height);
+    $('#tag-note').value = '';
+    $('#push-text').textContent = '';
+    $('#push-title').textContent = '';
     clearTimeout(stopTimer);
     clearInterval(captionTimer);
     session.token = '';
@@ -318,7 +336,8 @@
       delete res.token;
       view = res;
       Sound.pop();
-      route();
+      if (!view.me.wishlist && !view.match && !requestRideAfterLogin) editWishes();
+      else route();
       if (requestRideAfterLogin) {
         requestRideAfterLogin = false;
         openRide();
@@ -336,6 +355,78 @@
     } finally {
       btn.disabled = $('#pin-back').disabled = false;
     }
+  });
+
+  const wishForm = $('#wish-form');
+  const labels = { wishes: 'Wishlist', hobbies: 'Hobbies', interests: 'Interests', color: 'Favourite colour' };
+  function editWishes() {
+    hidePush();
+    show('wishes');
+    for (const key of Object.keys(labels)) wishForm.elements[key].value = view.me.wishlist?.[key] || '';
+    $('#wish-error').textContent = '';
+    $('#wish-back').textContent = view.me.wishlist || view.match ? 'Go back' : 'Skip for now';
+  }
+  $$('[data-wishes]').forEach(button => button.addEventListener('click', editWishes));
+  $('#wish-back').addEventListener('click', () => {
+    route();
+    if (current === 'reveal' || current === 'wait') refresh();
+  });
+  wishForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const wishlist = Object.fromEntries(new FormData(wishForm));
+    const token = session.token;
+    const buttons = $$('#wish-form button, #logout');
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const next = await api('wishlist', { token, wishlist });
+      if (session.token !== token) return;
+      view = next;
+      Sound.pop();
+      route();
+      toast('Wishlist saved! 🎁 You can edit it anytime.');
+    } catch (err) {
+      if (err.status === 401) return logout();
+      $('#wish-error').textContent = err.message;
+    } finally {
+      buttons.forEach(b => b.disabled = false);
+    }
+  });
+
+  function renderClues() {
+    const { name, wishlist, unread } = view.match;
+    const box = $('#gift-clues');
+    if (!wishlist) {
+      box.textContent = '✉ Wishlist pending. We’ll let you know here when ' + firstName(name) + ' adds gift clues.';
+      return;
+    }
+    const list = h('dl');
+    for (const [key, label] of Object.entries(labels)) {
+      if (wishlist[key]) list.append(h('dt', {}, label), h('dd', {}, wishlist[key]));
+    }
+    box.replaceChildren(h('strong', {}, '✉ ' + firstName(name) + '’s gift clues'), list);
+    if (unread) {
+      const version = wishlist.version;
+      const read = h('button', { class: 'link-btn', type: 'button' }, 'Mark as read');
+      read.onclick = async () => {
+        read.disabled = true;
+        try {
+          await api('wishlist-seen', { token: session.token, version });
+          if (view?.match?.wishlist?.version === version) {
+            view.match.unread = false;
+            read.remove();
+          }
+        } catch (err) {
+          read.disabled = false;
+          toast(err.message, true);
+          refresh();
+        }
+      };
+      box.append(read);
+      notify('Wishlist update 🎁', 'Your giftee has shared new gift clues.');
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && current === 'reveal') refresh();
   });
 
   /* ------------------------------------------------------------ 2b. waiting */
@@ -584,6 +675,7 @@
       if (view.match) return renderReveal(false);
       if (reels.main.items[0] === 'Try again') reels.main.setItems(reelNames.slice());
       spinState = 'spinning';
+      $('#screen-spin [data-wishes]').disabled = true;
       $('#logout').disabled = true;
       spinStartedAt = performance.now();
       Sound.ensure(); Sound.start();
@@ -618,6 +710,7 @@
       $('#spin-caption').textContent = err.message;
       Sound.buzz();
       spinState = 'idle';
+      $('#screen-spin [data-wishes]').disabled = false;
       $('#logout').disabled = false;
       setBtn('Start');
       if (err.status === 409) { await refresh(); if (current === 'spin' && view.stats.phase !== 'draw') renderWait(); }
@@ -654,8 +747,12 @@
 
   /* ---------------------------------------------------------------- 4. reveal */
   function renderReveal(fresh) {
+    $('#screen-spin [data-wishes]').disabled = false;
     show('reveal');
     renderRevealContent();
+    renderClues();
+    startPoll(15000);
+    if (view.match.unread) return;
     if (fresh) notify('You’ve got a match! 🎁', 'Keep it secret. Kisi ko bataana mat 🤫');
     else notify('Your match is saved', 'Your PIN brings you back here any time.');
   }

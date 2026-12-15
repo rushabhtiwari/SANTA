@@ -175,6 +175,31 @@
         </div>
       </section>
 
+      <section id="screen-wishes" class="screen" hidden>
+        <form class="ticket" id="wish-form" autocomplete="off">
+          <h2>Dear Santa…</h2>
+          <p>Only the Santa who draws your name can see these clues. Add as many as you like.</p>
+          <div class="wish-meme">
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcset="/art/chai.png" />
+              <img src="/art/chai.gif" alt="" width="76" height="76" />
+            </picture>
+            <div>Hum toh gareeb hain,<br />daya karke daalna!<small>Santa ka budget ₹500 hai!</small></div>
+          </div>
+          <label class="field">My wishlist
+            <textarea name="wishes" maxlength="600" rows="3" placeholder="I’d love a book, a coffee mug… Surprise me with something cosy!"></textarea>
+          </label>
+          <label class="field">Hobbies<input name="hobbies" maxlength="180" placeholder="Sketching, baking, badminton" /></label>
+          <label class="field">Interests<input name="interests" maxlength="180" placeholder="Mysteries, plants, indie music" /></label>
+          <label class="field">Favourite colour<input name="color" maxlength="60" placeholder="Forest green" /></label>
+          <p id="wish-error" class="field-error" role="alert"></p>
+          <div class="wish-actions">
+            <button class="btn btn-red" type="submit">Save wishlist</button>
+            <button class="link-btn" type="button" id="wish-back">Skip for now</button>
+          </div>
+        </form>
+      </section>
+
       <!-- 2b. Waiting for the host -->
       <section id="screen-wait" class="screen" hidden>
         <h2 class="title">You’re in. Now we wait.</h2>
@@ -184,6 +209,7 @@
         </div>
         <p class="cane-label" id="wait-count"></p>
         <div class="wait-actions">
+          <button class="btn btn-gold" data-wishes>My wishlist</button>
           <button class="btn btn-gold" data-ride>
             <svg class="icon play" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -223,6 +249,7 @@
           </button>
           <div class="cabinet-base" aria-hidden="true"></div>
         </div>
+        <button class="btn btn-gold" data-wishes>My wishlist</button>
       </section>
 
       <!-- 4. Reveal -->
@@ -230,6 +257,7 @@
         <div class="ticket reveal-ticket">
           <p class="reveal-kicker">You’re Secret Santa for</p>
           <h2 class="giftee" id="giftee-name"></h2>
+          <div id="gift-clues" aria-live="polite"></div>
           <div id="reaction" class="reaction"></div>
 
           <div class="reveal-foot">
@@ -250,6 +278,7 @@
               </button>
             </div>
             <p id="suggestion" role="status"></p>
+            <button class="link-btn" data-wishes>My wishlist</button>
           </div>
         </div>
         <div class="reveal-media" id="reveal-media"></div>
@@ -271,14 +300,14 @@
       <ol>
         <li>
           <b>Find yourself</b>Choose your name and set a 4-digit PIN. If you’ve played before, use the same
-          PIN.
+          PIN. Add a wishlist now or choose My wishlist later.
         </li>
         <li>
           <b>Spin the reels</b>Press Start. The reels stop automatically after 5 seconds, or you can press Stop early. One spin each. You can’t draw
           yourself.
         </li>
         <li>
-          <b>Keep it secret</b>Pick a gift within ₹500. Come back with your PIN any time to see your match.
+          <b>Keep it secret</b>Pick a gift within ₹500. Sign back in to see your match and any new gift clues.
         </li>
       </ol>
       <button class="btn btn-red close-guide">Got it!</button>
