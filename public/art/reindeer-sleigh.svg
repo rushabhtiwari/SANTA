@@ -1,0 +1,91 @@
+<svg id="dance" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 136" width="640" height="272">
+  <defs>
+    <linearGradient id="gold" x2=".15" y2="1">
+      <stop stop-color="#fffeb8"/><stop offset=".45" stop-color="#ffd544"/><stop offset="1" stop-color="#dd6c09"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".6" stop-color="#fffcf3"/><stop offset="1" stop-color="#ffe3ba"/>
+    </linearGradient>
+    <linearGradient id="pine" x1=".2" x2=".8" y2="1">
+      <stop stop-color="#9ee961"/><stop offset=".4" stop-color="#21a663"/><stop offset=".83" stop-color="#006448"/><stop offset="1" stop-color="#003e38"/>
+    </linearGradient>
+    <radialGradient id="ruby" cx=".32" cy=".25" r=".8">
+      <stop stop-color="#ffad87"/><stop offset=".38" stop-color="#ff3347"/><stop offset="1" stop-color="#a00020"/>
+    </radialGradient>
+    <radialGradient id="fur" cx=".4" cy=".25" r=".74">
+      <stop stop-color="#ffe19d"/><stop offset=".5" stop-color="#db883d"/><stop offset="1" stop-color="#90401e"/>
+    </radialGradient>
+    <radialGradient id="glow"><stop stop-color="#fff"/><stop offset=".2" stop-color="#ffeb79"/><stop offset="1" stop-color="#ffdc40" stop-opacity="0"/></radialGradient>
+    <g id="light"><circle r="10" fill="url(#glow)"/><circle r="2.8" fill="#fffbc9"/></g>
+    <g id="limb"><path d="M0 0v15" stroke-width="8" stroke-linecap="round" stroke="#c16a2d"/><rect x="-5" y="11" width="10" height="9" rx="3" fill="#522435"/></g>
+    <g id="ear">
+      <path d="M27 42Q18 39 20 24M20 34Q11 32 10 26" fill="none" stroke="#562333" stroke-width="6" stroke-linecap="round"/>
+      <path d="M27 42Q18 39 20 24M20 34Q11 32 10 26" fill="none" stroke="#a96338" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M19 50Q11 40 3 44Q3 58 19 57" fill="url(#fur)" stroke="#77321f"/>
+      <path d="M18 54Q11 47 7 48Q10 55 18 54" fill="#ff9688"/>
+    </g>
+  </defs>
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      #dance:target .deer { animation:hop 1.5s infinite }
+      #dance:target .head { transform-origin:36px 77px; animation:nod 1.5s ease-in-out infinite }
+      #dance:target .kick { transform-origin:0 0; animation:kick .75s ease-in-out infinite alternate }
+      #dance:target .wave { transform-origin:0 0; animation:wave .75s ease-in-out infinite alternate }
+      #dance:target .other { animation-delay:-.75s }
+      #dance:target .spark { animation:pulse 1.8s ease-in-out infinite alternate }
+      #dance:target .lights { animation:pulse 1.8s -.95s ease-in-out infinite alternate }
+      #dance:target .blink { transform-origin:36px 56px; animation:blink 4s infinite }
+    }
+    @keyframes pulse { from{opacity:.22} to{opacity:1} }
+    @keyframes hop {
+      0%,50%,100%{transform:translate(0,0);animation-timing-function:ease-out}
+      25%{transform:translate(4px,-12px);animation-timing-function:ease-in}
+      75%{transform:translate(-3px,-9px);animation-timing-function:ease-in}
+    }
+    @keyframes nod { 0%,100%{transform:rotate(-9deg)} 50%{transform:rotate(9deg)} }
+    @keyframes wave { from{transform:rotate(0)} to{transform:rotate(80deg)} }
+    @keyframes kick { from{transform:rotate(-9deg)} to{transform:rotate(46deg)} }
+    @keyframes blink { 0%,43%,47%,100%{transform:scaleY(1)} 45%{transform:scaleY(.08)} }
+  </style>
+  <!-- Gilded runners and the curved evergreen sleigh. -->
+  <path d="M106 104 94 121M226 104 238 121M68 121H266Q285 121 284 107C282 96 269 101 273 107" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M46 37Q45 24 63 24H255Q278 24 280 45L288 77Q274 109 245 109H92Q58 109 49 81Z" fill="url(#pine)" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M54 45Q54 31 69 31H251Q266 31 269 47L275 75Q266 100 241 100H92Q68 100 61 78Z" fill="url(#paper)"/>
+  <path d="M68 30Q70 18 91 22Q105 12 120 22Q136 17 151 21Q162 16 179 20Q199 9 215 19Q236 12 254 25Q261 36 241 33Q234 32 232 40Q228 46 225 37Q221 31 206 34Q183 30 170 34Q146 29 128 34Q107 30 105 37Q101 44 96 36Q92 32 80 35Q70 36 68 30" fill="#d7edf9"/>
+  <path d="M68 29Q70 18 91 21Q105 12 120 21Q136 17 151 20Q162 16 179 19Q199 9 215 18Q236 12 254 25Q258 31 242 29H88Q62 33 68 29" fill="white"/>
+  <!-- Evergreen garlands and alternating lights. -->
+  <path d="M280 23Q269 48 256 55Q258 61 267 61Q257 75 246 80Q250 87 261 86L245 102Q261 115 280 106Q300 114 318 102L301 84Q311 85 314 79Q304 72 296 60Q305 60 306 56Q293 46 280 23Z" fill="url(#pine)" stroke="#005841" stroke-width="2"/>
+  <path d="M256 56Q272 53 280 45Q292 55 305 56M247 80Q269 76 280 65Q295 78 314 79M247 102Q264 102 280 89Q297 102 316 102" fill="none" stroke="#b3efcf" stroke-width="4" stroke-linecap="round"/>
+  <path d="M264 52Q285 58 302 77M262 85Q281 89 303 100" fill="none" stroke="#ffd664" stroke-width="2"/>
+  <g fill="url(#ruby)"><circle cx="275" cy="51" r="5"/><circle cx="266" cy="73" r="6"/><circle cx="300" cy="97" r="6"/><circle cx="291" cy="66" r="4.5"/></g>
+  <g class="lights"><use href="#light" x="280" y="68"/><use href="#light" x="264" y="96"/><use href="#light" x="291" y="48"/></g>
+  <g class="spark"><circle cx="280" cy="22" r="22" fill="url(#glow)"/><use href="#light" x="281" y="86"/><use href="#light" x="302" y="76"/></g>
+  <path d="m280 5 5 11 12 2-9 9 2 12-10-6-11 6 2-12-9-9 13-2Z" fill="url(#gold)" stroke="#fff2a2" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m280 9 1 14-15-4 11-1Z" fill="#fffdce"/>
+  <!-- A two-step with independent hoof, head and arm motion. -->
+  <ellipse cx="40" cy="124" rx="27" ry="4" fill="#511727" opacity=".48"/>
+  <g class="deer">
+    <g transform="translate(31 102) rotate(11)"><g class="kick"><use href="#limb"/></g></g>
+    <g transform="translate(48 102) scale(-1 1) rotate(11)"><g class="kick other"><use href="#limb"/></g></g>
+    <g transform="translate(26 84) rotate(42)"><g class="wave"><use href="#limb"/></g></g>
+    <g transform="translate(53 84) scale(-1 1) rotate(42)"><g class="wave other"><use href="#limb"/></g></g>
+    <ellipse cx="40" cy="92" rx="16" ry="19" fill="url(#fur)"/>
+    <ellipse cx="40" cy="96" rx="10" ry="12" fill="#ffebbc"/>
+    <path d="m50 80 15 13-10 7-9-18" fill="url(#ruby)"/>
+    <rect x="21" y="73" width="38" height="13" rx="6.5" fill="url(#ruby)"/>
+    <circle cx="40" cy="86" r="5" fill="url(#gold)"/>
+    <g class="head">
+      <use href="#ear" x="4"/><use href="#ear" transform="translate(76 0) scale(-1 1)"/>
+      <rect x="15" y="36" width="50" height="43" rx="20" fill="url(#fur)" stroke="#77321f"/>
+      <path d="M31 43Q35 38 33 32Q41 33 42 38L48 33Q49 42 41 45Z" fill="#f6b862"/>
+      <g class="blink" fill="#321829">
+        <ellipse cx="28" cy="56" rx="4.3" ry="5.6"/><ellipse cx="52" cy="56" rx="4.3" ry="5.6"/>
+        <circle cx="29" cy="54" r="1.7" fill="white"/><circle cx="53" cy="54" r="1.7" fill="white"/>
+      </g>
+      <ellipse cx="40" cy="68" rx="16" ry="10" fill="#fff0ce"/>
+      <path d="M35 70Q40 76 45 70" fill="none" stroke="#68211b" stroke-linecap="round" stroke-width="2"/>
+      <ellipse cx="40" cy="62" rx="8" ry="6.5" fill="url(#ruby)"/>
+      <ellipse cx="37" cy="60" rx="2.5" ry="1.5" fill="#fff"/>
+    </g>
+  </g>
+</svg>

@@ -23,36 +23,31 @@
     draw();
     FX.Sound.pop();
   }
-  // The tag is also the printable PNG. Draw the same ornament assets as the
-  // header here so the cap, stitching and holly travel with the download.
-  function drawLogo({ wordmark, cap, holly }) {
+  // Use the same alpha mask and brand colour as the header.
+  function blueWordmark(image) {
+    const logo = document.createElement('canvas');
+    logo.width = image.naturalWidth;
+    logo.height = image.naturalHeight;
+    const ink = logo.getContext('2d');
+    ink.drawImage(image, 0, 0);
+    ink.globalCompositeOperation = 'source-in';
+    ink.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wordmark-blue').trim();
+    ink.fillRect(0, 0, logo.width, logo.height);
+    return logo;
+  }
+  // Reuse the header illustrations at their native 320 × 136 design coordinates.
+  function drawLogos({ wordmark, creatify, cap, bells, sleigh }) {
     ctx.save();
-    ctx.translate(100, 76);
-    const paper = ctx.createLinearGradient(0, 0, 280, 130);
-    paper.addColorStop(0, '#fff9ec');
-    paper.addColorStop(1, '#ffeacb');
-    ctx.fillStyle = paper;
-    ctx.shadowColor = '#e3b67f';
-    ctx.shadowOffsetY = 5;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, 300, 130, 30);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = '#b4785577';
-    ctx.beginPath();
-    ctx.roundRect(8, 8, 284, 114, 23);
-    ctx.stroke();
-    ctx.drawImage(wordmark, 28, 22, 244, 85);
-    ctx.shadowOffsetY = 4;
-    ctx.shadowBlur = 4;
-    ctx.shadowColor = '#53211555';
-    ctx.drawImage(cap, 232, -32, 116, 89);
-    ctx.drawImage(holly, -24, 86, 72, 64);
+    ctx.translate(48, 56);
+    ctx.drawImage(bells, 0, 0, 320, 136);
+    ctx.drawImage(wordmark, 87, 43, 148, 52);
+    ctx.drawImage(cap, 234, 3, 83, 64);
+    ctx.translate(984, 0);
+    ctx.drawImage(sleigh, 0, 0, 320, 136);
+    ctx.drawImage(creatify, 0, 358, 953, 260, 75, 41, 174, 47);
     ctx.restore();
   }
-  function textBlock(text, y, width, maxHeight, font, size, color) {
+  function textBlock(text, y, width, maxHeight, font, size, color, x = 920) {
     // Wrap long names, unbroken words and text in scripts without spaces.
     const chars =
       typeof Intl.Segmenter === 'function'
@@ -75,7 +70,7 @@
     }
     ctx.fillStyle = color;
     lines.forEach((line, i) =>
-      ctx.fillText(line, 920, y + (i - (lines.length - 1) / 2) * size * 1.22, width),
+      ctx.fillText(line, x, y + (i - (lines.length - 1) / 2) * size * 1.22, width),
     );
   }
   function draw() {
@@ -95,10 +90,10 @@
     }
     ctx.drawImage(houses, 0, 480, 1400, 400);
     ctx.drawImage(characters, 0, 0, characters.width * 0.55, characters.height, 35, 235, 500, 605);
-    drawLogo(assets);
+    drawLogos(assets);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    textBlock('Merry Christmas!', 154, 780, 116, 'SIZEpx Lilita', 85, '#fff8df');
+    textBlock('Merry Christmas!', 126, 636, 110, 'SIZEpx Lilita', 80, '#fff8df', 700);
     textBlock($('giftee-name').textContent, 322, 742, 188, 'SIZEpx Lilita', 123, '#ffe077');
     textBlock(note.value.trim().replace(/\s+/g, ' '), 510, 710, 162, '800 SIZEpx Nunito', 43, '#fffbee');
     textBlock('From your Secret Santa', 667, 640, 82, 'SIZEpx Lilita', 51, '#ffeaa5');
@@ -121,8 +116,10 @@
           characters: 'duo.webp',
           twilight: 'twilight.webp',
           wordmark: 'lets-tute.webp',
+          creatify: 'creatify.png',
           cap: 'winter-cap.svg',
-          holly: 'holly-sprig.svg',
+          bells: 'bell-sign.svg',
+          sleigh: 'reindeer-sleigh.svg',
         };
         assets = Object.fromEntries(
           await Promise.all(
@@ -130,7 +127,7 @@
               const img = new Image();
               img.src = '/art/' + file;
               await img.decode();
-              return [name, img];
+              return [name, name === 'wordmark' ? blueWordmark(img) : img];
             }),
           ),
         );
