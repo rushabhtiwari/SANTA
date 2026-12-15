@@ -1490,6 +1490,40 @@ td code {
   border-color: var(--cranberry);
   background: var(--cranberry);
 }
+#a-matches-wrap table { table-layout: fixed; }
+#a-matches-wrap :is(th, td) + :is(th, td) { border-left: 1px solid #e8ccbb; padding-left: 18px; }
+.match-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.match-person strong { display: block; overflow-wrap: anywhere; margin-bottom: 4px; }
+.match-person .mini { flex: none; min-height: 38px; background: #fffaf0; }
+.match-person .mini:hover { background: var(--cranberry-deep); color: white; }
+:is(#a-matches, #a-wishlist) .pill.no { color: #78420b; background: #ffe4ab; }
+:is(#a-matches, #a-wishlist) .pill.yes { color: #104b34; background: #c2f2d7; }
+#a-wishlist { max-height: 85svh; padding: 26px; overflow-wrap: anywhere; }
+#a-wishlist .wish-heading { margin: 0; font-weight: 900; color: var(--holly); }
+#a-wishlist-name { margin: 6px 32px 10px 0; font-size: 32px; }
+#a-wishlist dl { border-top: 2px dashed #dfbea1; margin-bottom: 0; }
+#a-wishlist dt { margin-top: 14px; color: var(--cranberry-deep); font-weight: 900; }
+#a-wishlist dd { margin: 2px 0; white-space: pre-wrap; }
+@media (max-width: 720px) {
+  #a-matches-wrap thead { position: absolute; clip-path: inset(50%); }
+  #a-matches-wrap :is(table, tbody, tr, td) { display: block; }
+  #a-matches-wrap tr { border-top: 2px solid #dfbea1; padding: 6px 0; }
+  #a-matches-wrap tr td { border: 0; padding: 7px 0; }
+  #a-matches td[data-role]::before {
+    content: attr(data-role);
+    display: block;
+    color: var(--cranberry-deep);
+    font-size: 13px;
+    font-weight: 900;
+    margin-bottom: 2px;
+  }
+  .match-person .mini { min-height: 44px; padding: 4px 9px; }
+}
 .phase-badge {
   display: inline-block;
   font-weight: 800;

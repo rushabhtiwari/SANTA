@@ -32,6 +32,16 @@ test('32 Santas see only their outgoing match, including late clues and revision
   await send('wishlist', { token, wishlist: { wishes: ' ' } }, 400);
   await send('wishlist', { token, wishlist: { hobbies: 'a'.repeat(181) } }, 400);
   await send('wishlist', { token, wishlist: { ...lists[0], santa: 'fake' } });
+  const initialRoster = (await send('admin-state')).people;
+  assert.equal(initialRoster.filter(p => p.wishlistVersion).length, 1);
+  assert.equal(initialRoster.find(p => p.id === names[0].id).hasDrawn, false);
+  assert.deepEqual(await send('admin-wishlist', { id: names[1].id }), { wishlist: null });
+  await send('admin-wishlist', { id: 'missing' }, 404);
+  for (const headers of [{}, { 'x-admin-key': 'wrong' }]) {
+    const denied = await game.handle({ r: 'admin-wishlist', method: 'POST', headers, body: { token, id: names[0].id } });
+    assert.equal(denied.status, 401);
+    assert.ok(!denied.body.includes('Book for'));
+  }
   await send('admin-phase', { phase: 'closed' });
   await send('draw', { token }, 409);
   await send('admin-phase', { phase: 'draw' });
@@ -52,6 +62,16 @@ test('32 Santas see only their outgoing match, including late clues and revision
     assert.equal(JSON.stringify(await send(route)).includes('Book for'), false);
   }
   game = open();
+  const desk = (await send('admin-state')).people;
+  assert.equal(desk.length, 32);
+  for (const [i, { id }] of names.entries()) {
+    const person = desk.find(p => p.id === id);
+    assert.equal(person.gifteeName, matches[i].match.name);
+    assert.equal(desk.find(p => p.id === person.gifteeId).name, person.gifteeName);
+    const { wishlist } = await send('admin-wishlist', { id });
+    assert.ok(person.wishlistVersion);
+    assert.deepEqual(wishlist, { ...lists[i], version: person.wishlistVersion });
+  }
   for (const [i, account] of accounts.entries()) {
     const result = await send('login', account);
     const j = names.findIndex(n => n.name === result.match.name);
@@ -70,6 +90,10 @@ test('32 Santas see only their outgoing match, including late clues and revision
   assert.equal((await send('session', { token })).match.unread, false);
   const old = (await send('session', { token })).match.wishlist;
   await save(late, { wishes: 'Revised' });
+  const revised = (await send('admin-wishlist', { id: names[late].id })).wishlist;
+  assert.equal(revised.wishes, 'Revised');
+  assert.notEqual(revised.version, old.version);
+  assert.equal(revised.color, '');
   await send('wishlist-seen', { token, version: old.version }, 409);
   assert.equal((await send('login', accounts[0])).match.unread, true);
   await send('admin-reset', { scope: 'matches' });

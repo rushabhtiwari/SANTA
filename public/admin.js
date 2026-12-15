@@ -7,6 +7,10 @@
   let showMatches = false;
   let timer = null;
   let memesDirty = false;
+  const wishlistDialog = $('#a-wishlist');
+  const wishlistContent = $('#a-wishlist-content');
+  let selected = null;
+  let matchSnapshot = '';
 
   async function api(route, body) {
     const res = await fetch(`/api/santa?r=${route}`, {
@@ -55,6 +59,12 @@
   /* ------------------------------------------------------------- auth */
   function showLogin(msg = '') {
     clearInterval(timer);
+    key = '';
+    sessionStorage.removeItem('santa-admin');
+    data = null;
+    showMatches = false;
+    clearMatchesView();
+    $('#a-people').replaceChildren();
     $('#a-login').hidden = false;
     $('#a-dash').hidden = true;
     $('#a-logout').hidden = true;
@@ -74,27 +84,107 @@
     }
   });
 
-  $('#a-logout').addEventListener('click', () => {
-    key = '';
-    sessionStorage.removeItem('santa-admin');
-    showLogin();
-  });
+  $('#a-logout').addEventListener('click', () => showLogin());
 
   /* ------------------------------------------------------------- data */
   async function load() {
-    data = await api('admin-state');
+    const currentKey = key;
+    if (!currentKey) return;
+    const result = await api('admin-state');
+    if (key !== currentKey) return;
+    data = result;
     $('#a-login').hidden = true;
     $('#a-dash').hidden = false;
     $('#a-logout').hidden = false;
     render();
     clearInterval(timer);
-    timer = setInterval(() => api('admin-state').then(d => { data = d; render(); }).catch(err => {
-      if (err.status === 401) showLogin('Your admin key changed. Enter the new one.');
+    timer = setInterval(() => api('admin-state').then(d => {
+      if (key !== currentKey) return;
+      data = d;
+      render();
+    }).catch(err => {
+      if (err.status === 401 && key === currentKey) showLogin('Your admin key changed. Enter the new one.');
     }), 5000);
   }
 
   const pill = (yes, yesText, noText, warn) =>
     h('span', { class: `pill ${yes ? 'yes' : 'no'}`, style: warn ? 'background:var(--bubblegum);color:var(--ink)' : null }, yes ? yesText : noText);
+
+  function clearWishlist() {
+    selected = null;
+    $('#a-wishlist-name').textContent = '';
+    wishlistContent.replaceChildren();
+  }
+  wishlistDialog.addEventListener('close', clearWishlist);
+
+  function clearMatchesView() {
+    wishlistDialog.close();
+    clearWishlist();
+    matchSnapshot = '';
+    $('#a-matches').replaceChildren();
+    $('#a-matches-wrap').hidden = true;
+  }
+
+  async function viewWishlist(person) {
+    // Ignore in-flight responses after closing, switching names or locking the desk.
+    const request = { id: person.id, version: person.wishlistVersion };
+    selected = request;
+    $('#a-wishlist-name').textContent = person.name;
+    wishlistContent.textContent = 'Loading wishlist…';
+    if (!wishlistDialog.open) wishlistDialog.showModal();
+    try {
+      const { wishlist } = await api('admin-wishlist', { id: person.id });
+      if (request !== selected || !wishlistDialog.open) return;
+      request.version = wishlist?.version || null;
+      const status = pill(!!wishlist, 'Submitted', 'Pending');
+      if (!wishlist) {
+        wishlistContent.replaceChildren(status, h('p', {}, 'No gift clues yet. This will update when they save their wishlist.'));
+        return;
+      }
+      const details = h('dl');
+      const labels = { wishes: 'Wishlist', hobbies: 'Hobbies', interests: 'Interests', color: 'Favourite colour' };
+      for (const [field, label] of Object.entries(labels)) {
+        details.append(h('dt', {}, label), h('dd', {}, wishlist[field] || 'Not provided'));
+      }
+      wishlistContent.replaceChildren(status, details);
+    } catch (err) {
+      if (request !== selected || !wishlistDialog.open) return;
+      if (err.status === 401) return showLogin('Enter your admin key again.');
+      wishlistContent.replaceChildren(h('p', {}, err.message),
+        h('button', { type: 'button', class: 'mini', onclick: () => viewWishlist(person) }, 'Try again'));
+    }
+  }
+
+  function matchCell(person, role) {
+    const cell = h('td', { 'data-role': role });
+    if (!person) {
+      cell.append(h('span', { class: 'hint' }, 'Not spun yet'));
+      return cell;
+    }
+    cell.append(h('div', { class: 'match-person' },
+      h('div', {}, h('strong', {}, person.name), pill(!!person.wishlistVersion, 'Submitted', 'Pending')),
+      h('button', { class: 'mini', type: 'button', 'aria-haspopup': 'dialog',
+        'aria-label': 'View Wishlist for ' + person.name, onclick: () => viewWishlist(person) }, 'View Wishlist')));
+    return cell;
+  }
+
+  function renderMatches(people) {
+    const byId = new Map(people.map(p => [p.id, p]));
+    if (selected && wishlistDialog.open) {
+      const person = byId.get(selected.id);
+      if (!person) wishlistDialog.close();
+      else if (person.wishlistVersion !== selected.version) viewWishlist(person);
+    }
+    // Keep keyboard focus when the five-second refresh has nothing new to show.
+    const snapshot = JSON.stringify(people.map(p => [p.id, p.name, p.gifteeId, p.wishlistVersion]));
+    if (snapshot === matchSnapshot) return;
+    matchSnapshot = snapshot;
+    const rows = people.map(p => h('tr', {},
+      matchCell(p, 'Secret Santa'), matchCell(byId.get(p.gifteeId), 'Gifts to')));
+    $('#a-matches').replaceChildren(...(rows.length ? rows : [
+      h('tr', {}, h('td', { colspan: 2, class: 'hint' }, 'Add people to see their wishlists here.')),
+    ]));
+  }
 
   function render() {
     const { stats, people } = data;
@@ -130,18 +220,16 @@
     )) : [h('tr', {}, h('td', { colspan: 5, class: 'hint' }, 'No one yet. Paste your names above.'))]));
 
     // Matches
-    $('#a-matches-text').textContent = done
-      ? 'Everyone has spun. The Excel sheet has every Secret Santa and who they gift to.'
-      : `${stats.drawn} of ${stats.total} matched so far. You can download the Excel sheet any time; it fills in as people spin. Matches stay hidden on screen until you ask, in case you’re playing too.`;
+    const submitted = people.filter(p => p.wishlistVersion).length;
+    $('#a-matches-text').textContent = `${stats.drawn} of ${stats.total} matched. ${submitted} of ${stats.total} wishlists submitted. ` +
+      (showMatches ? 'Each button opens the wishlist of the person beside it.' : 'Show matches to see everyone’s wishlists and pairings.');
     $('#a-export').textContent = done ? 'Download Excel (final)' : 'Download Excel';
     const wrap = $('#a-matches-wrap');
     wrap.hidden = !showMatches;
     $('#a-toggle-matches').textContent = showMatches ? 'Hide matches' : 'Show matches';
     $('#a-toggle-matches').setAttribute('aria-expanded', String(showMatches));
-    if (showMatches) {
-      const rows = sorted.filter(p => p.hasDrawn).map(p => h('tr', {}, h('td', {}, p.name), h('td', {}, p.gifteeName)));
-      $('#a-matches').replaceChildren(...(rows.length ? rows : [h('tr', {}, h('td', { colspan: 2, class: 'hint' }, 'Nobody has spun yet.'))]));
-    }
+    if (showMatches) renderMatches(sorted);
+    else if (matchSnapshot) clearMatchesView();
 
     // Memes (don't overwrite what the host is typing)
     if (!memesDirty) $('#a-memes').value = data.memes.join('\n');

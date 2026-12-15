@@ -145,7 +145,7 @@
           <p id="a-matches-text">Hidden until you ask, in case you’re playing too.</p>
           <div class="row">
             <button class="btn btn-gold" type="button" id="a-export">Download Excel</button>
-            <button class="btn btn-ghost" type="button" id="a-toggle-matches" aria-expanded="false">
+            <button class="btn btn-ghost" type="button" id="a-toggle-matches" aria-expanded="false" aria-controls="a-matches-wrap">
               Show matches
             </button>
           </div>
@@ -153,8 +153,8 @@
             <table>
               <thead>
                 <tr>
-                  <th>Secret Santa</th>
-                  <th>Gifts to</th>
+                  <th scope="col">Secret Santa</th>
+                  <th scope="col">Gifts to</th>
                 </tr>
               </thead>
               <tbody id="a-matches"></tbody>
@@ -198,6 +198,16 @@
       </div>
     </main>
 
+    <dialog id="a-wishlist" aria-labelledby="a-wishlist-name">
+      <form method="dialog">
+        <button class="close" aria-label="Close wishlist" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18" /></svg>
+        </button>
+      </form>
+      <p class="wish-heading">Wishlist</p>
+      <h2 id="a-wishlist-name"></h2>
+      <div id="a-wishlist-content" aria-live="polite"></div>
+    </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="/memes.js"></script>
     <script>

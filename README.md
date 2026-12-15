@@ -22,7 +22,9 @@ If the site shows "No database connected", step 3 or 5 hasn't happened yet.
 3. Each match appears on the Host desk right away. Watch the **joined** and **spun** counters.
 4. When everyone has spun, the Host desk says **All matched** and **Download Excel** gives you the final sheet: **Matches** (each Secret Santa and who they gift to) and **Status** (who joined and who has spun).
 
-Only the assigned Santa and the author can read a wishlist in the app. Saving clues immediately makes them available, even before the author spins. The match screen checks every 15 seconds and when the tab becomes visible. New or changed clues stay unread across logins until the Santa selects **Mark as read**. With the app closed, the alert appears on the next visit.
+The author, their assigned Santa and the host can read a wishlist. On the Host desk, open **Matches** and select **Show matches** to see every participant, including anyone who hasn't spun. **View Wishlist** opens the list belonging to the name beside it. **Pending** means that person has not saved any clues. The host can read clues without marking the Santa’s notification as read. Wishlist details stay out of the Excel download.
+
+Saving clues immediately makes them available, even before the author spins. The match screen checks every 15 seconds and when the tab becomes visible. New or changed clues stay unread across logins until the Santa selects **Mark as read**. With the app closed, the alert appears on the next visit.
 
 The draw is open from the start. To have everyone spin together, click **Pause the draw** first. Players enter a waiting room and move to the machine automatically when you click **Open the draw**.
 
